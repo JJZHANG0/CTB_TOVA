@@ -7,3 +7,5 @@
 ```sh
 swiftc Sources/Command.swift Sources/SceneEvidence.swift Sources/DepthEstimate.swift Tests/main.swift -o /tmp/tova-check && /tmp/tova-check
 ```
+
+云端视觉和流式语音的运行、配置与 API 说明见 [独立 Python 后端](backend/README.md)。图像上传需要在设置中主动开启。

@@ -1,7 +1,7 @@
 import ARKit
 
 extension ARDepthData {
-    func centralDistance() -> Float? {
+    func centralDistance(x centerX: CGFloat = 0.5, y centerY: CGFloat = 0.5, radius: CGFloat = 0.03) -> Float? {
         let depth = depthMap
         guard let confidence = confidenceMap,
               CVPixelBufferGetWidth(confidence) == CVPixelBufferGetWidth(depth),
@@ -13,12 +13,12 @@ extension ARDepthData {
         guard let distances = CVPixelBufferGetBaseAddress(depth),
               let scores = CVPixelBufferGetBaseAddress(confidence) else { return nil }
         var samples = [Float]()
-        for yPercent in [47, 50, 53] {
-            let y = CVPixelBufferGetHeight(depth) * yPercent / 100
+        for dy in [-radius, 0, radius] {
+            let y = min(CVPixelBufferGetHeight(depth)-1, max(0, Int(CGFloat(CVPixelBufferGetHeight(depth)) * (centerY+dy))))
             let scoreRow = scores.advanced(by: y * CVPixelBufferGetBytesPerRow(confidence)).assumingMemoryBound(to: UInt8.self)
             let depthRow = distances.advanced(by: y * CVPixelBufferGetBytesPerRow(depth)).assumingMemoryBound(to: Float.self)
-            for xPercent in [47, 50, 53] {
-                let x = CVPixelBufferGetWidth(depth) * xPercent / 100
+            for dx in [-radius, 0, radius] {
+                let x = min(CVPixelBufferGetWidth(depth)-1, max(0, Int(CGFloat(CVPixelBufferGetWidth(depth)) * (centerX+dx))))
                 if scoreRow[x] >= ARConfidenceLevel.medium.rawValue { samples.append(depthRow[x]) }
             }
         }

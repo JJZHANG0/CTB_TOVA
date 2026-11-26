@@ -8,6 +8,7 @@ final class Voice: ObservableObject {
     private let guide = GuideAudio()
     private var awaitingUntil = Date.distantPast
     private var needsWelcome = true
+    private var cloudInput: CloudListening?
     private let audio = AVAudioEngine()
     private var task: SFSpeechRecognitionTask?
     private var token = UUID()
@@ -26,6 +27,7 @@ final class Voice: ObservableObject {
     }
 
     private func releaseInput() {
+        cloudInput?.stop(); cloudInput = nil
         pendingWake?.cancel()
         pendingWake = nil
         task?.cancel()
@@ -89,7 +91,21 @@ final class Voice: ObservableObject {
                 guide.play(6) { if self.enabled && self.token == current { self.listen() } }
                 return
             }
-            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer) }
+            let cloud = Date() < awaitingUntil && UserDefaults.standard.bool(forKey:"cloudSpeech") ? CloudListening(input:format) : nil
+            cloudInput = cloud
+            cloud?.start { words in
+                guard self.token == current, Date() < self.awaitingUntil, !self.isSpeaking(),
+                      let command = Command(words) ?? Command("托瓦" + words) else { return }
+                self.token = UUID(); self.releaseInput(); self.awaitingUntil = .distantPast
+                self.execute?(command)
+                if self.enabled { self.listen() }
+            }
+            if cloud != nil {
+                DispatchQueue.main.asyncAfter(deadline:.now()+8) {
+                    if self.token == current { self.cloudInput?.stop(); self.cloudInput = nil }
+                }
+            }
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in request.append(buffer); cloud?.append(buffer) }
             tapped = true
             try audio.start()
             status = "正在聆听"
@@ -105,6 +121,22 @@ final class Voice: ObservableObject {
                         }
                         self.pendingWake = wake
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: wake)
+                    }
+                    if let result, !result.isFinal, !self.isSpeaking() {
+                        let words = Command.normalize(result.bestTranscription.formattedString)
+                        let command = Command(words) ?? (Date() <= self.awaitingUntil ? Command("托瓦" + words) : nil)
+                        if let command {
+                            let action = DispatchWorkItem {
+                                guard self.token == current, !self.isSpeaking() else { return }
+                                self.token = UUID()
+                                self.releaseInput()
+                                self.awaitingUntil = .distantPast
+                                self.execute?(command)
+                                if self.enabled { self.listen() }
+                            }
+                            self.pendingWake = action
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: action)
+                        }
                     }
                     if let result, result.isFinal {
                         let words = Command.normalize(result.bestTranscription.formattedString)

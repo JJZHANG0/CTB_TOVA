@@ -9,11 +9,16 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     @Published var running = false
     @Published var level = "标准"
     @Published var scene = "未知"
-    @Published var preview: CGImage?
+    let display = CameraDisplay()
     @Published var updated: Date?
     @Published var positions = [CGFloat]()
     @Published var mode = "自动识别"
-    private let renderer = CIContext()
+    @Published var target = ""
+    let backend = SpatialBackend()
+    @Published var cloudStatus = "本地感知"
+    private let detector = ObjectDetector()
+    private var previous = [SeenObject]()
+    private var lastRoutine = Date.distantPast
     private var evidence = SceneEvidence()
     private var analyzing = false
     let session = ARSession()
@@ -24,6 +29,12 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
 
     func start() {
         guard !running else { return }
+        backend.output = { [weak self] text, requested in
+            guard let self, self.running else { return }
+            self.cloudStatus = text
+            if requested { self.say(text) }
+        }
+        backend.failure = { [weak self] in self?.cloudStatus = "云端暂不可用，继续本地感知" }
         running = true
         status = "正在初始化"
         let token = UUID()
@@ -42,15 +53,19 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                 }
                 self.session.delegate = self
                 self.session.run(config)
-                self.say("空间描述已开启，正在分析周围环境。")
+                self.say("空间描述已开启。你想找什么？可以说，托瓦，找椅子，也可以直接听周围的情况。")
             }
         }
     }
 
     func stop() {
+        backend.stop()
+        cloudStatus = "本地感知"
         generation = UUID()
         evidence = SceneEvidence()
-        preview = nil
+        previous = []
+        lastRoutine = .distantPast
+        target = ""
         updated = nil
         positions = []
         scene = "未知"
@@ -78,31 +93,29 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
-        guard running, !analyzing, frame.timestamp - lastFrame >= 2 else { return }
+        guard running else { return }
+        display.present(frame.capturedImage)
+        guard !analyzing, frame.timestamp - lastFrame >= 0.45 else { return }
         analyzing = true
         lastFrame = frame.timestamp
         let token = generation
         let detail = level
         let buffer = frame.capturedImage
         let depth = frame.sceneDepth
+        let time = frame.timestamp
+        let wanted = target
+        let prior = previous
         analysis.async {
-            let people = VNDetectHumanRectanglesRequest()
             let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .right)
             do {
                 let classifier = VNClassifyImageRequest()
-                try handler.perform([people, classifier])
+                try handler.perform([classifier])
+                let objects = try self.detector.detect(handler, depth: depth, time: time)
                 let labels = classifier.results?.prefix(5).filter { $0.confidence >= 0.55 }.map(\.identifier) ?? []
-                let centers = people.results?.filter { $0.confidence > 0.7 }.map { $0.boundingBox.midX } ?? []
-                let image = CIImage(cvPixelBuffer: buffer).oriented(.right).transformed(by: CGAffineTransform(scaleX: 0.3, y: 0.3))
-                let preview = self.renderer.createCGImage(image, from: image.extent)
-                let person = people.results?.filter { $0.confidence > 0.7 }.max { $0.confidence < $1.confidence }
-                var message = person.map {
-                    let x = $0.boundingBox.midX
-                    return (x < 0.33 ? "镜头左侧" : x > 0.67 ? "镜头右侧" : "画面中央") + "可能有人"
-                } ?? "暂未识别到行人"
-                if detail == "详细", let count = people.results?.filter({ $0.confidence > 0.7 }).count, count > 1 {
-                    message += "。画面中共检测到约\(count)人"
-                }
+                let centers = objects.filter { $0.name == "人" }.map { $0.rect.midX }
+                let selected = wanted.isEmpty ? objects : objects.filter { $0.name == wanted }
+                var message = selected.prefix(detail == "详细" ? 3 : 1).map { $0.describe(previous: prior, detailed: detail == "详细") }.joined(separator: "。")
+                if message.isEmpty { message = wanted.isEmpty ? "暂未确认主要物体" : "当前画面暂未找到" + wanted }
                 let distance = depth?.centralDistance()
                 let nearSurface = distance.map { $0 < 0.65 } ?? false
                 if nearSurface { message += "。镜头中央可能有近距离表面" }
@@ -113,16 +126,20 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                     self.analyzing = false
                     guard self.generation == token else { return }
                     let previousScene = self.scene
-                    self.preview = preview
+                    self.previous = objects
                     self.positions = centers
                     self.updated = Date()
                     let inferred = self.evidence.update(labels: labels)
                     self.scene = self.mode == "自动识别" ? inferred : self.mode
                     if self.scene != "未知", detail != "简洁" { message = (self.mode == "自动识别" ? "可能位于" : "手动模式：") + self.scene + "。" + message }
+                    self.backend.observe(buffer, local:message)
                     self.status = "摄像头采集中"
                     if self.observation != message {
                         self.observation = message
-                        self.speaker.offer(message, priority: nearSurface ? .urgent : previousScene != self.scene ? .change : .routine)
+                        if nearSurface || Date().timeIntervalSince(self.lastRoutine) >= 4 {
+                            self.lastRoutine = Date()
+                            self.speaker.offer(message, priority: nearSurface ? .urgent : previousScene != self.scene ? .change : .routine)
+                        }
                     }
                 }
             } catch {

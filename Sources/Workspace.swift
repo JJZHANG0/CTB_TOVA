@@ -35,6 +35,10 @@ struct Workspace: View {
     @AppStorage("defaultLevel") private var defaultLevel = "标准"
     @Environment(\.scenePhase) private var phase
     @State private var tab = 0
+    @AppStorage("cloudSpeech") private var cloudSpeech = false
+    @AppStorage("cloudVision") private var cloudVision = false
+    @AppStorage("backendURL") private var backendURL = ""
+    @State private var backendToken = ""
     @State private var paused = false
     let levels = ["简洁","标准","详细"]
     var history: [Entry] { (try? JSONDecoder().decode([Entry].self, from: entries)) ?? [] }
@@ -43,10 +47,12 @@ struct Workspace: View {
         guard engine.running, let time = engine.updated, Date().timeIntervalSince(time) < 6 else {
             engine.say("暂时没有可用的实时画面"); return
         }
+        if question != "重复上一条描述", engine.backend.ask(question) { return }
         switch question {
-        case "附近有没有台阶": engine.say("当前无法可靠判断附近是否有台阶")
-        case "左前方有什么", "右侧是什么":
-            let left = question == "左前方有什么"
+        case let q where q.contains("刚才"): engine.say("当前没有可用的本次会话记忆")
+        case "附近有没有台阶","前面有没有台阶": engine.say("当前无法可靠判断附近是否有台阶")
+        case "左前方有什么","左边有什么","左边是什么","右侧是什么":
+            let left = question.contains("左")
             let found = engine.positions.contains { left ? $0 < 0.33 : $0 > 0.67 }
             engine.say((left ? "镜头左侧" : "镜头右侧") + (found ? "可能有人" : "暂未识别到行人，其他物体情况未知"))
         default: engine.say(engine.observation)
@@ -70,6 +76,9 @@ struct Workspace: View {
                 case .stop: paused = false; engine.stop(); engine.say("空间描述已关闭")
                 case .level(let level): engine.level = level
                 case .exit: automaticVoice = false; voice.stop()
+                case .find(let item):
+                    if !engine.running { engine.start() }; engine.target = item
+                    engine.say("正在寻找" + item)
                 case .ask(let text): answer(text)
                 }
             }
@@ -102,8 +111,8 @@ struct Workspace: View {
                         Spacer()
                         Text(paused ? "已暂停" : engine.status).font(.subheadline.weight(.medium))
                     }.foregroundStyle(.white)
-                    if let frame = engine.preview {
-                        Image(decorative: frame, scale: 1).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 180).accessibilityHidden(true)
+                    if engine.running {
+                        CameraPreview(display: engine.display).frame(height: 180).accessibilityHidden(true)
                     } else { FieldDiagram().frame(height: 102).accessibilityHidden(true) }
                     Button {
                         paused = false
@@ -129,7 +138,7 @@ struct Workspace: View {
                         Image(systemName: voice.enabled ? "waveform" : "mic").font(.title2)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(voice.enabled ? "退出语音待命" : "开启语音待命").font(.headline)
-                            Text(voice.enabled ? voice.status : "说「偷法」，听到回应后说指令").font(.subheadline)
+                            Text(voice.enabled ? voice.status : "说「托瓦」，听到回应后说指令").font(.subheadline)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.footnote)
@@ -147,6 +156,7 @@ struct Workspace: View {
                 Text("最近描述").font(.title2.bold())
                 if let time = engine.updated { Text("\(engine.scene) · \(time.formatted(date: .omitted, time: .standard))").font(.subheadline) }
                 Text(engine.observation)
+                if cloudVision { Text(engine.cloudStatus).font(.subheadline) }
                 OutputLabel(output: engine.speaker)
                 if engine.running {
                     Menu("询问 TOVA") { ForEach(["前方有什么","左前方有什么","右侧是什么","附近有没有台阶","重复上一条描述"],id: \.self) { q in Button(q) { answer(q) } } }.frame(minHeight: 44)
@@ -196,9 +206,18 @@ struct Workspace: View {
                 LabeledContent("摄像头", value: engine.status)
                 Button("重新检查胸前佩戴") { engine.stop(); voice.stop(); introduced = false }
             }
+            Section("云端空间理解") {
+                TextField("后端 HTTPS 地址",text:$backendURL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField("后端设备令牌",text:$backendToken)
+                Button("保存设备令牌") { BackendAccess.save(backendToken); backendToken = ""; engine.backend.stop() }.disabled(backendToken.isEmpty)
+                Toggle("发送关键帧进行云端理解",isOn:$cloudVision)
+                    .onChange(of:cloudVision) { _, on in if !on { engine.backend.stop(); engine.cloudStatus = "本地感知" } }
+                Toggle("唤醒后使用云端语音识别",isOn:$cloudSpeech).onChange(of:cloudSpeech) { _, on in if !on && voice.enabled { voice.stop(); voice.start() } }
+                Text("开启后发送压缩画面及本地观测。关闭感知后清理本次云端会话。")
+            }
             Section("隐私与无障碍") {
                 Toggle("保存本地描述记录", isOn: $record)
-                Text("图像与语音在设备上处理。记录仅保存描述文字和时间。文字大小与 VoiceOver 跟随系统。")
+                Text("唤醒识别始终在设备上处理。动态播报仅将描述文字发送至火山引擎生成语音。固定提示随 App 播放。文字大小与 VoiceOver 跟随系统。")
                 Link("打开系统权限设置", destination: URL(string: UIApplication.openSettingsURLString)!)
             }
         }.navigationTitle("设置")

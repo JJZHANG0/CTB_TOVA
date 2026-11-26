@@ -33,3 +33,9 @@ for wake in Command.wakeWords {
     precondition(Command("听说" + wake + "开启空间描述") == nil)
 }
 print("Wake variant checks passed")
+precondition(Command("TOVA 开启开始空间描述") == .start)
+precondition(Command("托瓦，帮我找椅子") == .find("椅子"))
+precondition(Command("托瓦，找椅子是什么意思") == nil)
+for question in ["刚才我们经过了什么地方","左边是什么","右前方有没有障碍物","前面有没有台阶"] {
+    precondition(Command("托瓦，" + question) == .ask(question))
+}
