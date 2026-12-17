@@ -1,0 +1,3 @@
+// Override signing settings on this Mac without changing the shared project.
+PRODUCT_BUNDLE_IDENTIFIER = com.tova.spatial
+#include? "Signing.local.xcconfig"

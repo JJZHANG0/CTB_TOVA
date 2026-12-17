@@ -1,0 +1,141 @@
+{
+  "build": 14,
+  "scope": "合成图像通过已配对服务获得的真实文字回包。耗时不含手机检测、语音识别、语音合成或播放。每组使用独立会话。",
+  "sessions": [
+    {
+      "timestamp": "2026-12-16T05:59:46Z",
+      "cases": [
+        {
+          "image": "bus",
+          "topic": "transit",
+          "elapsedMilliseconds": 3213,
+          "announce": true,
+          "sufficient": true,
+          "text": "左侧有公交站牌。28路开往湖滨站，箭头指向右侧。牌上写的下一站是公园站。"
+        },
+        {
+          "image": "bus",
+          "topic": "transit",
+          "elapsedMilliseconds": 11,
+          "announce": false,
+          "sufficient": true,
+          "text": "左侧有公交站牌。28路开往湖滨站，箭头指向右侧。牌上写的下一站是公园站。"
+        },
+        {
+          "image": "desk",
+          "topic": "transit",
+          "elapsedMilliseconds": 2347,
+          "announce": false,
+          "sufficient": false,
+          "text": "当前没有确认新的相关标识。"
+        },
+        {
+          "image": "metro",
+          "topic": "transit",
+          "elapsedMilliseconds": 3172,
+          "announce": true,
+          "sufficient": true,
+          "text": "左侧有地铁指示牌。2号线开往东站，箭头指向右侧。"
+        },
+        {
+          "image": "ticket",
+          "topic": "transit",
+          "elapsedMilliseconds": 3328,
+          "announce": true,
+          "sufficient": true,
+          "text": "左侧有售票处标识。"
+        },
+        {
+          "image": "red17",
+          "topic": "signal",
+          "elapsedMilliseconds": 2518,
+          "announce": true,
+          "sufficient": true,
+          "text": "拍摄时，前方面向这处横道的行人灯亮红灯，倒计时显示17秒。"
+        },
+        {
+          "image": "unrelated",
+          "topic": "signal",
+          "elapsedMilliseconds": 1780,
+          "announce": false,
+          "sufficient": false,
+          "text": "当前没有确认新的相关标识。"
+        },
+        {
+          "image": "red14",
+          "topic": "signal",
+          "elapsedMilliseconds": 1989,
+          "announce": false,
+          "sufficient": true,
+          "text": "拍摄时，前方面向这处横道的行人灯亮红灯，倒计时显示14秒。"
+        },
+        {
+          "image": "green17",
+          "topic": "signal",
+          "elapsedMilliseconds": 2986,
+          "announce": true,
+          "sufficient": true,
+          "text": "拍摄时，前方面向这处横道的行人灯亮绿灯，倒计时显示17秒。"
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T06:19:21Z",
+      "cases": [
+        {
+          "image": "metro-two",
+          "topic": "transit",
+          "elapsedMilliseconds": 5708,
+          "announce": true,
+          "sufficient": true,
+          "text": "前方有地铁指示牌。2号线开往湖滨站，箭头指向左侧。牌上写的下一站是公园站。2号线开往东站，箭头指向右侧。牌上写的下一站是文化宫站。"
+        },
+        {
+          "image": "metro-partial",
+          "topic": "transit",
+          "elapsedMilliseconds": 5023,
+          "announce": false,
+          "sufficient": true,
+          "text": "前方有地铁指示牌。2号线开往湖滨站，箭头指向左侧。牌上写的下一站是公园站。2号线开往东站。"
+        },
+        {
+          "image": "metro-two",
+          "topic": "transit",
+          "elapsedMilliseconds": 5465,
+          "announce": false,
+          "sufficient": true,
+          "text": "前方有地铁指示牌。2号线开往湖滨站，箭头指向左侧。牌上写的下一站是公园站。2号线开往东站，箭头指向右侧。牌上写的下一站是文化宫站。"
+        },
+        {
+          "image": "bus",
+          "topic": "transit",
+          "elapsedMilliseconds": 4438,
+          "announce": true,
+          "sufficient": true,
+          "text": "左侧有公交站牌。28路开往湖滨站，箭头指向右侧。牌上写的下一站是公园站。"
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-16T06:01:42Z",
+      "cases": [
+        {
+          "image": "poster",
+          "topic": "transit",
+          "elapsedMilliseconds": 2546,
+          "announce": false,
+          "sufficient": false,
+          "text": "当前没有确认新的相关标识。"
+        },
+        {
+          "image": "poster",
+          "topic": "signal",
+          "elapsedMilliseconds": 1898,
+          "announce": false,
+          "sufficient": false,
+          "text": "当前没有确认新的相关标识。"
+        }
+      ]
+    }
+  ]
+}

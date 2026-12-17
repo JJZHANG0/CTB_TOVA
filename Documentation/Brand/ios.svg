@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="30" viewBox="0 0 96 30" role="img" aria-label="iOS 17+">
+  <title>iOS 17+</title>
+  <rect x=".5" y=".5" width="95" height="29" rx="7" fill="#142542" stroke="#38516F"/>
+  <rect x="1" y="1" width="32" height="28" rx="6" fill="#A6D8FF" opacity=".1"/>
+  <g transform="translate(7 5)" fill="none" stroke="#A6D8FF" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="1.6" width="12" height="17" rx="3"/><path d="M9 4h2M9 16h2"/></g>
+  <text x="64" y="19.7" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4F8FF">iOS 17+</text>
+</svg>

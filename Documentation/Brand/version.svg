@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="139" height="30" viewBox="0 0 139 30" role="img" aria-label="0.1.0 · Build 15">
+  <title>0.1.0 · Build 15</title>
+  <rect x=".5" y=".5" width="138" height="29" rx="7" fill="#142542" stroke="#38516F"/>
+  <rect x="1" y="1" width="32" height="28" rx="6" fill="#80F0D6" opacity=".1"/>
+  <g transform="translate(7 5)" fill="none" stroke="#80F0D6" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v6l8 8 7-7-8-8H3a1 1 0 0 0-1 1Z"/><circle cx="6.5" cy="7.5" r="1.2"/></g>
+  <text x="85.5" y="19.7" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4F8FF">0.1.0 · Build 15</text>
+</svg>

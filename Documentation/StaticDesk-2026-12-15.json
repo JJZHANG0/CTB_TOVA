@@ -1,0 +1,46 @@
+{
+  "answer" : {
+    "confidence" : 1,
+    "objects" : [
+      "白色卡片在浅棕色木桌面的左侧，印有像素字符A和7",
+      "蓝色边缘的咖啡杯在浅棕色木桌面的右侧，装着深色饮品"
+    ],
+    "sufficient" : true,
+    "summary" : "桌面左侧白色卡片上写着像素风格的字符A和7"
+  },
+  "identicalFrame" : {
+    "announce" : false,
+    "confidence" : 0.94999999999999996,
+    "duplicate" : true,
+    "objects" : [
+      "印有像素A7字样的白纸，在画面左侧的木桌面上",
+      "带蓝色杯边的咖啡杯，在画面右侧的木桌面上，位于白纸的右边"
+    ],
+    "sufficient" : true,
+    "summary" : "浅棕色木桌面上，左侧是印着像素字符的白纸，右侧紧邻放着蓝边咖啡杯。"
+  },
+  "initialFrame" : {
+    "announce" : true,
+    "confidence" : 1,
+    "objects" : [
+      "印有像素字符的白纸：在画面左侧的木桌面上",
+      "带蓝色杯边的咖啡杯：在画面右侧的木桌面上，位于白纸的右方"
+    ],
+    "sufficient" : true,
+    "summary" : "浅棕色木桌面上，左侧是印有像素字样的白纸，右侧放着带蓝边的咖啡杯。"
+  },
+  "providerCalls" : 3,
+  "question" : "桌面左侧白色卡片上写着哪两个字符？",
+  "reencodedFrame" : {
+    "announce" : false,
+    "confidence" : 0.94999999999999996,
+    "objects" : [
+      "印有像素A7字样的白纸，在画面左侧的木桌面上",
+      "带蓝色杯边的咖啡杯，在画面右侧的木桌面上，位于白纸的右边"
+    ],
+    "sufficient" : true,
+    "summary" : "浅棕色木桌面上，左侧是印着像素字符的白纸，右侧紧邻放着蓝边咖啡杯。"
+  },
+  "source" : "Synthetic desk drawing. A and B are different JPEG encodings of the same scene.",
+  "timestamp" : "2026-12-15T04:16:44Z"
+}

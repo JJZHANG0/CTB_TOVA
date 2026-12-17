@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-17",
+  "device": "iPhone 18 Pro Max",
+  "build": 15,
+  "method": "仅统计预录测试音频注入手机识别器、播放真实回答的测试。使用合成画面，未使用现场麦克风。时间以播报中插话测试开始为零点。应声标记在请求播放本机录音时产生，不代表用户听到声音的时刻。",
+  "tests": [
+    {
+      "test": "公交站牌播报中单叫偷王",
+      "wakeAcknowledgements": 1,
+      "followUp": "我前面有什么",
+      "answerAudio": "cloud-audio-played",
+      "timelineMs": [
+        {
+          "fixture-stream-start": 6
+        },
+        {
+          "fixture-stream-end": 844
+        },
+        {
+          "interrupted-playback": 862
+        },
+        {
+          "wake-acknowledged": 887
+        },
+        {
+          "wake-cue-ended": 2032
+        },
+        {
+          "fixture-stream-start": 2715
+        },
+        {
+          "fixture-stream-end": 3801
+        },
+        {
+          "routed-front": 3835
+        },
+        {
+          "cloud-audio-played": 10709
+        }
+      ]
+    },
+    {
+      "test": "环境描述中连续两次叫偷王",
+      "wakeAcknowledgements": 2,
+      "followUp": "我前面有什么",
+      "answerAudio": "object-audio-started",
+      "timelineMs": [
+        {
+          "fixture-stream-start": 3
+        },
+        {
+          "interrupted-playback": 1092
+        },
+        {
+          "wake-acknowledged": 1311
+        },
+        {
+          "fixture-stream-end": 1716
+        },
+        {
+          "wake-acknowledged": 1775
+        },
+        {
+          "wake-cue-ended": 2946
+        },
+        {
+          "fixture-stream-start": 3590
+        },
+        {
+          "fixture-stream-end": 4669
+        },
+        {
+          "routed-front": 4703
+        },
+        {
+          "object-audio-started": 4804
+        }
+      ]
+    },
+    {
+      "test": "环境描述中叫嘿偷王",
+      "wakeAcknowledgements": 1,
+      "followUp": "我前面有什么",
+      "answerAudio": "object-audio-started",
+      "timelineMs": [
+        {
+          "fixture-stream-start": 3
+        },
+        {
+          "fixture-stream-end": 1077
+        },
+        {
+          "interrupted-playback": 1116
+        },
+        {
+          "wake-acknowledged": 1137
+        },
+        {
+          "wake-cue-ended": 2312
+        },
+        {
+          "fixture-stream-start": 2972
+        },
+        {
+          "fixture-stream-end": 4052
+        },
+        {
+          "routed-front": 4085
+        },
+        {
+          "object-audio-started": 4186
+        }
+      ]
+    }
+  ]
+}

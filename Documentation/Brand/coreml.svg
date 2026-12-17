@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30" viewBox="0 0 100 30" role="img" aria-label="Core ML">
+  <title>Core ML</title>
+  <rect x=".5" y=".5" width="99" height="29" rx="7" fill="#142542" stroke="#38516F"/>
+  <rect x="1" y="1" width="32" height="28" rx="6" fill="#CCB0FF" opacity=".1"/>
+  <g transform="translate(7 5)" fill="none" stroke="#CCB0FF" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="4.25" y="4.25" width="11.5" height="11.5" rx="2"/><path d="M7.5 4V1.5m5 2.5V1.5m-5 17V16m5 2.5V16M4 7.5H1.5M4 12.5H1.5m17-5H16m2.5 5H16"/><rect x="8" y="8" width="4" height="4" rx=".5"/></g>
+  <text x="66" y="19.7" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4F8FF">Core ML</text>
+</svg>

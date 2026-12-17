@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 288" width="1200" height="288" role="img" aria-labelledby="title desc">
+  <title id="title">TOVA · Voice-first spatial assistant</title>
+  <desc id="desc">A field of view extends from a position marker through a city block. A sound wave sits above the TOVA wordmark.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2=".3">
+      <stop stop-color="#101D37"/><stop offset=".6" stop-color="#152B51"/><stop offset="1" stop-color="#153A5B"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#101D37"/><stop offset=".38" stop-color="#122440"/><stop offset=".67" stop-color="#132847" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ray" x1=".5" x2=".5" y1="1" y2="0">
+      <stop stop-color="#68FFE4" stop-opacity=".88"/><stop offset=".62" stop-color="#39DDD1" stop-opacity=".28"/><stop offset="1" stop-color="#3AC8E0" stop-opacity=".02"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#4DFFDD" stop-opacity=".7"/><stop offset="1" stop-color="#48F5E0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.15" fill="#A5CCF7" opacity=".21"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="288" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="288" fill="url(#sky)"/>
+    <rect width="1200" height="288" fill="url(#dots)"/>
+    <g transform="translate(861 191) rotate(18)">
+      <g stroke="#4F80AA" stroke-width="1.6" fill="#28517C" fill-opacity=".42" stroke-linejoin="round">
+        <path d="M-398-264h174v148h-174z M-398-96h94v180h-94z M-284-96h60V84h-60z"/>
+        <path d="M-200-264h108v101h-40v47h-68z M-200-96h88v105h-88z M-200 29h88v55h-88z"/>
+        <path d="M-66-264h96v91h-96z M50-264h116v91H50z M188-264h127v168h-57v-38h-70z"/>
+        <path d="M188-112h52v38h75V8H188z M188 30h127v53H188z M336-222h63V83h-63z"/>
+        <path d="M-398 107h236v90h-236z M-140 107h168v90h-168z M50 107h172v90H50z M244 107h131v90H244z"/>
+        <path d="M67-112h99V8H67z M67 30h99v53H67z"/>
+      </g>
+      <g fill="none" stroke="#91B8E1" opacity=".44">
+        <circle r="82"/><circle r="164"/><circle r="246"/><circle r="328"/>
+        <path d="M-367 0H368M0-300V200" stroke-dasharray="4 9"/>
+      </g>
+      <path d="M0 0-205-141A249 249 0 0 1 205-141Z" fill="url(#ray)"/>
+      <g fill="none" stroke="#72F1DE" stroke-width="2" stroke-linecap="round">
+        <path d="M-68-47A82 82 0 0 1 68-47"/>
+        <path d="M-135-93A164 164 0 0 1 135-93" opacity=".68"/>
+        <path d="M-202-140A246 246 0 0 1 202-140" opacity=".4"/>
+      </g>
+      <circle r="55" fill="url(#halo)"/>
+      <circle r="29" fill="#183656" stroke="#85FFE6" stroke-width="2.5"/>
+      <path d="M0-16 13 13 0 7-13 13Z" fill="#ACFFEA" stroke="#ACFFEA" stroke-width="2" stroke-linejoin="round"/>
+      <g transform="translate(-111 -97)"><circle r="13" fill="#5CF1D3" fill-opacity=".22"/><circle r="6" fill="#88FFE3" stroke="#D9FFF8" stroke-width="2"/></g>
+      <g transform="translate(67 -111)"><circle r="13" fill="#5CF1D3" fill-opacity=".22"/><circle r="6" fill="#88FFE3" stroke="#D9FFF8" stroke-width="2"/></g>
+      <g transform="translate(189 33)"><circle r="13" fill="#8DE7FF" fill-opacity=".15"/><circle r="5" fill="#92E9FF" stroke="#D3F6FF" stroke-width="2"/></g>
+    </g>
+    <rect width="1200" height="288" fill="url(#fade)"/>
+    <g transform="translate(72 57)" stroke="#79F6DD" stroke-width="5" stroke-linecap="round">
+      <path d="M0-2v4M12-7V7M24-14V14M36-5V5M48-11V11M60-5V5M72-1V1"/>
+    </g>
+    <path d="M171 57H454" stroke="#97CBE9" stroke-opacity=".32"/>
+    <g transform="translate(70 95) scale(1.9)" fill="#F7FBFF" fill-rule="evenodd">
+      <path d="M0 2h46v8H27v32h-8V10H0zM75 1c31 0 31 42 0 42S44 1 75 1zm0 8c-20 0-20 26 0 26S95 9 75 9zM102 2h10l16 30 16-30h10l-22 40h-8zM149 42l22-40h9l23 40h-10l-5-9h-25l-5 9zm18-17h17l-8.5-16z"/>
+    </g>
+    <text x="72" y="230" fill="#B8D8F6" font-family="Helvetica Neue,Arial,sans-serif" font-weight="600" font-size="17.5" letter-spacing="3.45">VOICE-FIRST SPATIAL ASSISTANT</text>
+  </g>
+</svg>

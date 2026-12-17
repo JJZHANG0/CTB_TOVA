@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="83" height="30" viewBox="0 0 83 30" role="img" aria-label="ARKit">
+  <title>ARKit</title>
+  <rect x=".5" y=".5" width="82" height="29" rx="7" fill="#142542" stroke="#38516F"/>
+  <rect x="1" y="1" width="32" height="28" rx="6" fill="#FDDA8C" opacity=".1"/>
+  <g transform="translate(7 5)" fill="none" stroke="#FDDA8C" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="m10 1.4 7.5 4.3v8.6L10 18.6l-7.5-4.3V5.7Zm0 17.2V10m7.5-4.3L10 10 2.5 5.7"/></g>
+  <text x="57.5" y="19.7" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4F8FF">ARKit</text>
+</svg>

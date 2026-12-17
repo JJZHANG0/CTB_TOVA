@@ -1,0 +1,32 @@
+# Xcode and macOS
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.local.xcconfig
+DerivedData/
+build/
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.dSYM/
+
+# Service credentials, device pairing and local state
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.der
+*.p12
+*.mobileprovision
+pairing.json
+TOVAPairing.json
+*.sqlite*
+*.log
+__pycache__/
+.venv/
+
+# Local repository backup and internal research material
+/CTB-TOVA-rebuild.bundle
+/TOVA 周例会议纪要.docx
+/项目资料文件/

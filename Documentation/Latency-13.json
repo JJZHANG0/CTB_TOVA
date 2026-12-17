@@ -1,0 +1,89 @@
+{
+  "build": 13,
+  "device": "iPhone 18 Pro Max",
+  "method": "预制普通话音频按实时速度送入真机流式识别，使用合成杯子图。从音频输入结束计时。播放时间取首个播放器启动事件，排除唤醒回应和等待提示，不代表实际佩戴条件下的听感。",
+  "observations": [
+    {
+      "run": "extra",
+      "utterance": "开始感知",
+      "route_ms": 34,
+      "object_play_start_ms": 130,
+      "online_text_ms": 3032,
+      "online_play_start_ms": 3693,
+      "online_play_completed": true,
+      "unmeasured_door": false
+    },
+    {
+      "run": "extra",
+      "utterance": "帮我查看一下前面的东西",
+      "route_ms": 13,
+      "object_play_start_ms": 118,
+      "online_text_ms": 2698,
+      "online_play_start_ms": 3425,
+      "online_play_completed": true,
+      "unmeasured_door": false
+    },
+    {
+      "run": "extra",
+      "utterance": "再详细说一下",
+      "route_ms": 31,
+      "object_play_start_ms": null,
+      "online_text_ms": 3392,
+      "online_play_start_ms": 4164,
+      "online_play_completed": true,
+      "unmeasured_door": false
+    },
+    {
+      "run": "fast",
+      "utterance": "开始感知",
+      "route_ms": 40,
+      "object_play_start_ms": 198,
+      "online_text_ms": 2417,
+      "online_play_start_ms": 4379,
+      "online_play_completed": true,
+      "unmeasured_door": false
+    },
+    {
+      "run": "fast",
+      "utterance": "我前面有什么",
+      "route_ms": 41,
+      "object_play_start_ms": 143,
+      "online_text_ms": 3152,
+      "online_play_start_ms": 3876,
+      "online_play_completed": true,
+      "unmeasured_door": false
+    },
+    {
+      "run": "fast",
+      "utterance": "从这里到那个门口大概要走多少步",
+      "route_ms": 44,
+      "object_play_start_ms": null,
+      "online_text_ms": null,
+      "online_play_start_ms": null,
+      "online_play_completed": false,
+      "unmeasured_door": true
+    }
+  ],
+  "camera_local_only": {
+    "method": "真实后摄，关闭云端、语音和记录，使用预录开启指令。只计本地回答就绪，未判断内容正确性。",
+    "answer_ready_ms": 380
+  },
+  "backend_synthetic_overview": {
+    "before_ms": [
+      3611,
+      4243,
+      4801,
+      3525,
+      3440,
+      3236
+    ],
+    "after_ms": [
+      2379,
+      1705,
+      2198,
+      1931,
+      1737,
+      1942
+    ]
+  }
+}

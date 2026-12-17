@@ -1,0 +1,253 @@
+import UIKit
+
+// Only the remote transport is simulated. The production fixture camera feeds
+// this synthetic cup to Vision, the bundled object detector, and SpatialBackend.
+@MainActor
+private final class Service {
+    let id = UUID()
+    var questions = [String]()
+    var targets = [String]()
+    var observations = [String]()
+    var commits = 0
+    var pending: CheckedContinuation<Data, Error>?
+
+    func send(_ request: URLRequest) async throws -> Data {
+        switch request.url!.lastPathComponent {
+        case "sessions":
+            return try JSONEncoder().encode(["id": id])
+        case "query":
+            let body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+            OrientationChecks.checkJPEG(Data(base64Encoded: body["jpeg"] as! String)!)
+            precondition(!(body["local"] as! String).isEmpty)
+            questions.append(body["question"] as! String)
+            targets.append(body["target"] as! String)
+            observations.append(body["local"] as! String)
+            return try await withCheckedThrowingContinuation { pending = $0 }
+        case "frames":
+            return Data(#"{"summary":"画面无变化","duplicate":true}"#.utf8)
+        case "commit":
+            commits += 1
+            return Data()
+        default:
+            precondition(request.httpMethod == "DELETE")
+            return Data()
+        }
+    }
+
+    func finish(_ summary: String = "迟到的测试答复", error: Error? = nil) {
+        let reply = pending!
+        pending = nil
+        if let error {
+            reply.resume(throwing: error)
+        } else {
+            reply.resume(returning: try! JSONSerialization.data(withJSONObject: ["summary": summary, "sufficient": true, "requires_commit": true]))
+        }
+    }
+
+    func perception() -> Perception {
+        Perception(backend: SpatialBackend(makeRequest: { _, _, _ in URLRequest(url: URL(string: "https://test.invalid/sessions")!) },
+                                           send: { [self] in try await send($0) }))
+    }
+}
+
+@main @MainActor struct Checks {
+    static func wait(_ description: String, seconds: Double = 4, until condition: () -> Bool) async {
+        let deadline = ProcessInfo.processInfo.systemUptime + seconds
+        while !condition() && ProcessInfo.processInfo.systemUptime < deadline {
+            try? await Task.sleep(nanoseconds: 30_000_000)
+        }
+        precondition(condition(), "Timed out: \(description)")
+    }
+
+    static func main() async throws {
+        let cache = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let fixture = cache.appendingPathComponent("TOVASceneFixture.png")
+        try OrientationChecks.image().write(to: fixture)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+        OrientationChecks.checkDepth()
+        OrientationChecks.checkPreview(DevelopmentPairing.sceneFixture()!, DevelopmentPairing.fixtureOrientation)
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "cloudVision")
+        defaults.set(false, forKey: "speech")
+        defaults.set(false, forKey: "riskAlerts")
+        let service = Service()
+        let engine = service.perception()
+        var answers = [String]()
+        engine.presentAccessibleAnswer = { text in answers.append(text); return true }
+        engine.start()
+        defer { engine.stop() }
+        await wait("left-side cup detection", seconds: 20) { engine.observation.contains("镜头左侧可能有杯子") }
+
+        engine.ask("描述一下周围")
+        await wait("first visual request") { service.pending != nil }
+        service.finish(error: URLError(.notConnectedToInternet))
+        await wait("offline local answer") { answers.count == 1 && !engine.answering }
+        precondition(!engine.answering && engine.answerText == answers[0] && answers[0].contains("杯子"))
+        precondition(engine.cloudStatus.contains("网络未连接"))
+
+        let start = ProcessInfo.processInfo.systemUptime
+        engine.ask("我前面有什么？")
+        await wait("second visual request") { service.pending != nil }
+        await wait("useful first object before online response", seconds: 1) { answers.count == 2 }
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        precondition(elapsed < 1 && engine.answering && engine.answerText == answers[1] && answers[1].contains("杯子"))
+        await wait("cancel slow refinement", seconds: 7) { !engine.answering }
+        precondition(engine.cloudStatus == "已使用本机识别" && answers.count == 2)
+        service.finish()
+
+        engine.ask("描述一下周围")
+        await wait("third visual request") { service.pending != nil }
+        precondition(answers.count == 3 && answers.last!.contains("杯子"))
+        engine.interruptForVoice()
+        service.finish()
+        // Outlast the cancelled local-answer deadline and check both feedback
+        // channels and the server's conversation history for a stray answer.
+        try await Task.sleep(nanoseconds: 6_250_000_000)
+        precondition(!engine.answering && engine.answerText.isEmpty && answers.count == 3 && service.commits == 0)
+        precondition(service.questions == ["描述一下周围", "我前面有什么？", "描述一下周围"])
+        engine.ask("从这里到那个门口，大概要走多少步？")
+        await wait("no measured door, no inferred step count") { !engine.answering }
+        precondition(answers.last == DoorObservations.unavailable && !engine.waitingForDoor && service.questions.count == 3)
+        engine.ask("到门口还有几步")
+        engine.interruptForVoice()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        precondition(answers.count == 4 && service.pending == nil)
+        engine.stop()
+        await checkOpeningAndWayfinding()
+        await checkChat()
+        if DevelopmentPairing.fixtureOrientation == .up {
+            try await AttentionChecks.run(fixture: fixture)
+        }
+        print(String(format: "Perception query checks passed: offline cup answer, %.3fs local response, late replies and cancelled deadline suppressed.", elapsed))
+    }
+
+    static func checkChat() async {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "cloudChat")
+        defer { defaults.removeObject(forKey: "cloudChat") }
+        var sent = [[String: Any]]()
+        var pending: CheckedContinuation<Data, Error>?
+        let backend = SpatialBackend(makeRequest: { path, method, body in
+            precondition(path == "chat" && method == "POST")
+            precondition(Set(body!.keys) == ["question", "history"])
+            sent.append(body!)
+            return URLRequest(url: URL(string: "https://test.invalid/chat")!)
+        }, send: { _ in try await withCheckedThrowingContinuation { pending = $0 } })
+        let engine = Perception(backend: backend)
+        defer { engine.stop() }
+        var answers = [String]()
+        engine.presentAccessibleAnswer = { text in answers.append(text); return true }
+        engine.ask("在吗")
+        precondition(!engine.running && sent.isEmpty && answers.last == "嗯，我在。")
+        engine.ask("我给阳台上的小番茄取名叫小满")
+        await wait("text-only chat") { pending != nil }
+        precondition(!engine.running && (sent.last!["history"] as! [[String: String]]).isEmpty)
+        pending!.resume(returning: Data(#"{"answer":"小满这个名字很可爱。"}"#.utf8))
+        pending = nil
+        await wait("reply without camera") { !engine.answering }
+        precondition(!engine.running && engine.chatting && answers.count == 2)
+        engine.ask("那我刚才给它取的名字叫什么")
+        await wait("carry previous user and assistant turn") { pending != nil }
+        let history = sent.last!["history"] as! [[String: String]]
+        precondition(history.map { $0["role"]! } == ["user", "assistant"])
+        precondition(history.last!["content"] == answers.last)
+        engine.interruptForVoice()
+        pending!.resume(returning: Data(#"{"answer":"不应播出"}"#.utf8))
+        pending = nil
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        precondition(answers.count == 2 && !engine.answering)
+        engine.clearConversation()
+        engine.ask("能陪我聊一会儿吗")
+        await wait("clear prior chat") { pending != nil }
+        precondition((sent.last!["history"] as! [[String: String]]).isEmpty)
+        pending!.resume(throwing: URLError(.notConnectedToInternet))
+        pending = nil
+        await wait("localized offline response") { !engine.answering }
+        precondition(answers.last!.contains("连不上聊天服务") && !engine.running)
+        defaults.set(false, forKey: "cloudChat")
+        engine.ask("你有什么建议")
+        precondition(sent.count == 3 && answers.last!.contains("在线聊天已关闭") && !engine.running)
+        precondition(Companion.intent("帮我看看前面有什么", observing: false, chatting: true) == .scene)
+        precondition(Companion.intent("从这里到那个门口要走多少步", observing: false, chatting: true) == .scene)
+        precondition(Companion.intent("你最喜欢什么颜色", observing: true, chatting: false) == .chat)
+        print("Text-only conversation, camera separation, recall, interruption, opt-out and offline response passed.")
+    }
+
+    static func checkOpeningAndWayfinding() async {
+        let defaults = UserDefaults.standard
+        let service = Service()
+        let engine = service.perception()
+        defer { engine.stop(); defaults.set(true, forKey: "cloudVision") }
+        var answers = [String]()
+        var ready = 0, ended = 0
+        engine.presentAccessibleAnswer = { text in answers.append(text); return true }
+        engine.onAnswer = { ready += 1 }
+        engine.onSessionEnd = { ended += 1 }
+
+        engine.ask(Command.unspecifiedItemQuestion)
+        precondition(answers == ["好呀，你想找什么物品？"] && engine.waitingForItem && !engine.running)
+        engine.interruptForVoice()
+        precondition(engine.waitingForItem && service.questions.isEmpty)
+        answers.removeAll()
+        ready = 0
+        engine.ask("我该往哪里走")
+        precondition(!engine.waitingForItem)
+        precondition(answers == ["主人，你想去哪儿？"] && engine.waitingForDestination && !engine.running)
+        engine.interruptForVoice()
+        precondition(engine.waitingForDestination && service.questions.isEmpty)
+
+        engine.startGuidedPerception()
+        await wait("first-frame local description precedes online answer", seconds: 15) { service.pending != nil && answers.count == 2 }
+        let local = answers.last!
+        precondition(local.contains("镜头左侧可能有杯子") && !engine.waitingForDestination && engine.answerText == local)
+        service.finish("桌面左侧有一只带把手的杯子。")
+        await wait("additional cloud detail") { answers.last == "桌面左侧有一只带把手的杯子。" }
+        engine.startGuidedPerception()
+        await wait("second guided opening") { service.pending != nil && answers.count == 4 }
+        service.finish(error: URLError(.notConnectedToInternet))
+        await wait("failed refinement completes") { !engine.answering }
+        precondition(answers.count == 4 && answers.last == local && ready == answers.count)
+
+        engine.setNarration(false)
+        engine.ask("卫生间在哪里")
+        await wait("public facility query") { service.pending != nil }
+        precondition(engine.target == "卫生间" && service.targets.last == "卫生间")
+        service.finish("画面里暂未看到卫生间标识。")
+        await wait("facility query completes") { !engine.answering }
+        engine.interruptForVoice()
+        engine.ask(Command.routeChoiceQuestion)
+        await wait("route uses the same destination") { service.pending != nil }
+        precondition(service.questions.last == Command.routeChoiceQuestion && service.targets.last == "卫生间")
+        service.finish(error: URLError(.notConnectedToInternet))
+        await wait("grounded offline route fallback") { !engine.answering }
+        precondition(answers.last!.contains("还看不清通往目的地的方向") && answers.last!.contains("左侧可能有杯子"))
+
+        await wait("target remains active while surroundings change") { engine.observation.contains("暂未找到卫生间") }
+        engine.startGuidedPerception()
+        await wait("opening retains surrounding landmarks during a search") { service.pending != nil }
+        precondition(service.targets.last == "" && service.observations.last!.contains("左侧可能有杯子"))
+        let shownBeforeSwitch = answers.count
+        defaults.set(false, forKey: "cloudVision")
+        engine.resetCloud()
+        service.finish()
+        await wait("switch to local mode finishes opening") { !engine.answering }
+        precondition(answers.count == shownBeforeSwitch && engine.answerText.contains("左侧可能有杯子"))
+        let queryCount = service.questions.count
+        engine.startGuidedPerception()
+        await wait("local-only opening") { !engine.answering }
+        precondition(answers.last!.contains("左侧可能有杯子") && service.questions.count == queryCount)
+        engine.find("杯子")
+        engine.ask(Command.routeChoiceQuestion)
+        precondition(answers.last!.contains("左侧可能有杯子") && answers.last!.contains("不足以判断能否通行"))
+        engine.ask("重复上一条描述")
+        precondition(answers.last == answers.dropLast().last && ready == answers.count)
+        engine.cancelFind()
+        engine.ask(Command.routeChoiceQuestion)
+        precondition(engine.waitingForDestination && answers.last == "主人，你想去哪儿？")
+        engine.find("卫生间")
+        precondition(!engine.waitingForDestination && engine.target == "卫生间")
+        engine.pause()
+        precondition(ended == 1 && !engine.waitingForDestination)
+        print("Guided opening, cloud refinement, destination clarification, grounded directions and conversation callbacks passed.")
+    }
+}

@@ -31,18 +31,22 @@ final class CloudListening {
         }
     }
     func stop() { sink.finish(); job?.cancel() }
-    func start(onFinal:@escaping (String)->Void) {
+    /// A nil result detaches a failed stream from this listening window.
+    /// Cancelling an obsolete window must never reset its replacement.
+    func start(onEnd: @escaping (String?) -> Void) {
         job = Task {
             do {
                 let data = try await BackendAccess.send("sessions",method:"POST")
-                guard let sid = (try JSONSerialization.jsonObject(with:data) as? [String:String])?["id"] else { return }
+                guard let sid = (try JSONSerialization.jsonObject(with:data) as? [String:String])?["id"] else {
+                    throw URLError(.cannotParseResponse)
+                }
                 defer { Task { _ = try? await BackendAccess.send("sessions/"+sid,method:"DELETE") } }
                 try Task.checkCancellation()
                 var request = try BackendAccess.request("sessions/"+sid+"/voice",method:"GET")
-                guard var parts=URLComponents(url:request.url!,resolvingAgainstBaseURL:false) else { return }
+                guard var parts=URLComponents(url:request.url!,resolvingAgainstBaseURL:false) else { throw URLError(.badURL) }
                 parts.scheme = parts.scheme == "https" ? "wss" : "ws"
                 request.url = parts.url
-                let socket=URLSession.shared.webSocketTask(with:request)
+                let socket=BackendAccess.session.webSocketTask(with:request)
                 socket.resume()
                 defer { socket.cancel(with:.goingAway,reason:nil) }
                 let sender = Task {
@@ -55,11 +59,14 @@ final class CloudListening {
                         if case .string(let string) = message,
                            let event = try JSONSerialization.jsonObject(with:Data(string.utf8)) as? [String:Any],
                            event["final"] as? Bool == true, let text=event["text"] as? String {
-                            await MainActor.run { onFinal(text) }; return
+                            await MainActor.run { onEnd(text) }; return
                         }
                     }
                 } onCancel: { socket.cancel(with:.goingAway,reason:nil) }
-            } catch { return } // Local recognition continues for this utterance.
+            } catch {
+                guard !Task.isCancelled else { return }
+                await MainActor.run { onEnd(nil) }
+            }
         }
     }
 }

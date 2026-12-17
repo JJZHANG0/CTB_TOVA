@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="95" height="30" viewBox="0 0 95 30" role="img" aria-label="SwiftUI">
+  <title>SwiftUI</title>
+  <rect x=".5" y=".5" width="94" height="29" rx="7" fill="#142542" stroke="#38516F"/>
+  <rect x="1" y="1" width="32" height="28" rx="6" fill="#FFAC86" opacity=".1"/>
+  <g transform="translate(7 5)" fill="none" stroke="#FFAC86" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 6 8.5-4.5L18.5 6 10 10.5Zm0 4 8.5 4.5 8.5-4.5M1.5 14l8.5 4.5 8.5-4.5"/></g>
+  <text x="63.5" y="19.7" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-size="13" font-weight="600" fill="#F4F8FF">SwiftUI</text>
+</svg>
