@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import Network
 import Security
 import Speech
 import AVFoundation
@@ -143,15 +144,20 @@ enum DevelopmentPairing {
         try? manager.removeItem(at: input)
 
         // Verify from this phone without accessing the camera or sending a model request.
+        let result = cache.appendingPathComponent("TOVAConnectionCheck.txt")
+        try? Data("正在检查空间服务。".utf8).write(to: result, options: .atomic)
         Task {
+            let wifi = NWPathMonitor(requiredInterfaceType: .wifi)
+            wifi.start(queue: DispatchQueue(label: "tova.pairing.wifi"))
+            defer { wifi.cancel() }
             let outcome: String
             do {
                 try await BackendAccess.checkVision()
                 outcome = "iPhone 已连接空间服务。"
             } catch {
-                outcome = "配对后连接检查：" + error.localizedDescription
+                let link = wifi.currentPath.status == .satisfied ? "Wi-Fi 可用。" : "Wi-Fi 暂不可用。"
+                outcome = "配对后连接检查：" + error.localizedDescription + link
             }
-            let result = cache.appendingPathComponent("TOVAConnectionCheck.txt")
             try? Data(outcome.utf8).write(to: result, options: .atomic)
         }
     }

@@ -1,6 +1,5 @@
 import SwiftUI
 import AVFoundation
-import ARKit
 import Speech
 import UniformTypeIdentifiers
 
@@ -41,16 +40,44 @@ struct Entry: Codable, Identifiable {
         #endif
     }
 
-    var body: some Scene { WindowGroup { Workspace().tint(navy).preferredColorScheme(.light) } }
+    var body: some Scene { WindowGroup { LaunchView().tint(navy).preferredColorScheme(.light) } }
+}
+
+private struct LaunchView: View {
+    @AppStorage("finishedTrailWelcome") private var finishedWelcome = false
+    @AppStorage("touchLockSeconds") private var lockSeconds = 60
+    @AppStorage("automaticVoice") private var automaticVoice = true
+    @AppStorage("defaultLevel") private var defaultLevel = "标准"
+    private var needsWelcome: Bool {
+        #if DEBUG
+        if DevelopmentPairing.isolatesVoiceInput || DevelopmentPairing.checksLiveRoute { return false }
+        #endif
+        return !finishedWelcome
+    }
+
+    var body: some View {
+        if needsWelcome {
+            WelcomeQuestions { useVoice, detail, seconds in
+                automaticVoice = useVoice
+                defaultLevel = detail
+                lockSeconds = seconds
+                finishedWelcome = true
+            }
+        } else {
+            Workspace()
+        }
+    }
 }
 
 struct Workspace: View {
     @StateObject private var engine = Perception()
     @StateObject private var voice = Voice()
+    @AppStorage("touchLockSeconds") private var lockSeconds = 60
+    @State private var locked = false
+    @State private var lockCycle = UUID()
     @State private var enteredForeground = false
     @State private var requestingVoiceAfterPrompt = false
     @State private var welcomeWhenListening = false
-    @State private var announcedPairedStart = false
     @State private var showingWearGuide = false
     @AppStorage("record") private var record = true
     @AppStorage("previewCorrection") private var previewCorrection: CameraPreviewCorrection = .automatic
@@ -92,7 +119,25 @@ struct Workspace: View {
             NavigationStack { spatial }.tabItem { Label("空间", systemImage: "viewfinder") }.tag(0)
             NavigationStack { records }.tabItem { Label("记录", systemImage: "clock") }.tag(1)
             NavigationStack { settings }.tabItem { Label("设置", systemImage: "gearshape") }.tag(2)
-        }.onAppear {
+        }
+        .allowsHitTesting(!locked)
+        .accessibilityHidden(locked)
+        .overlay {
+            if locked {
+                TouchShield(voiceActive: voice.standbyEnabled) { unlock() }
+            }
+        }
+        .task(id: ShieldTimer(session: engine.trail?.id, delay: lockSeconds, cycle: lockCycle)) {
+            locked = false
+            guard let id = engine.trail?.id, [60, 120].contains(lockSeconds) else { return }
+            do { try await Task.sleep(for: .seconds(lockSeconds)) } catch { return }
+            guard !Task.isCancelled, engine.trail?.id == id else { return }
+            showingWearGuide = false
+            showingConnection = false
+            locked = true
+            engine.speaker.readLocal("已开启防误触，长按解锁按钮两秒可解除。", requested: false)
+        }
+        .onAppear {
             engine.level = defaultLevel
             voice.bind(to: engine.speaker)
             voice.guiding = { [weak engine = self.engine] in engine?.narrating == true && engine?.running == true }
@@ -125,7 +170,7 @@ struct Workspace: View {
                 }
             }
             #endif
-            engine.onSessionEnd = { [weak voice = self.voice] in voice?.endConversation() }
+            engine.onSessionEnd = { [weak voice = self.voice] in voice?.endPerception() }
             engine.presentAccessibleAnswer = { [weak voice = self.voice] text in
                 guard SpeechOutput.shouldUseVoiceOver(for: text) else { return false }
                 voice?.expectAccessibilitySpeech(text)
@@ -220,7 +265,6 @@ struct Workspace: View {
         }.onChange(of: speech) { _, enabled in if !enabled { engine.speaker.stop() } }
         .onChange(of: cloudVision) { _, enabled in
             if !enabled {
-                announcedPairedStart = false
                 engine.resetCloud()
             }
         }
@@ -232,7 +276,6 @@ struct Workspace: View {
                 enteredForeground = false
                 requestingVoiceAfterPrompt = false
                 welcomeWhenListening = false
-                announcedPairedStart = false
                 voice.stop()
                 engine.stop()
             } else if value == .active { enterHome() }
@@ -255,8 +298,23 @@ struct Workspace: View {
         }
     }
 
+    private struct ShieldTimer: Equatable {
+        let session: UUID?
+        let delay: Int
+        let cycle: UUID
+    }
+
+    private func unlock() {
+        locked = false
+        lockCycle = UUID()
+    }
+
     private func run(_ command: Command) {
         switch command {
+        case .unlockScreen:
+            unlock()
+            engine.speaker.readLocal("防误触已解除。")
+        case .replayBoard: engine.readPin(engine.trail?.pins.last)
         case .help: engine.say(SpeechPrompt.help)
         case .start: beginGuidedPerception()
         case .resume: beginGuidedPerception(resuming: true)
@@ -322,6 +380,9 @@ struct Workspace: View {
                 if !engine.riskText.isEmpty {
                     Label(engine.riskText, systemImage: "exclamationmark.triangle.fill")
                         .font(.headline).accessibilityLabel("风险提醒，" + engine.riskText)
+                }
+                if let map = engine.trail {
+                    TrailView(map: map) { engine.readPin($0) }.id(map.id)
                 }
                 if wide && engine.running {
                     Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 14) {
@@ -405,7 +466,7 @@ struct Workspace: View {
         } else {
             Text(voice.commandWindow ? "请说出你想知道的事。" :
                  voice.canContinue ? "可以接着说，不用再叫我。" :
-                 voice.standbyEnabled ? "叫一声「托瓦」，问问周围，或和我聊聊。" : "点按「说出问题」即可提问。")
+                 voice.standbyEnabled ? "叫「托瓦」或英文 TOVA，听到应声后再提问。" : "点按「说出问题」即可提问。")
                 .font(.title3.weight(.medium))
         }
     }
@@ -464,8 +525,10 @@ struct Workspace: View {
                         .background(navy.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
                 }.buttonStyle(.plain)
             }
-            if announcedPairedStart || cloudVision {
-                Text("在线理解会发送关键画面。可以说「托瓦，关闭在线空间理解」。")
+            if configuredService || cloudVision {
+                Toggle("在线空间理解", isOn: Binding(get: { cloudVision }, set: setCloudVision))
+                Text(cloudVision ? "在线理解会发送关键画面。可以说「托瓦，关闭在线空间理解」。" :
+                    "开启后将发送画面和问题到空间服务。也可以说「托瓦，开启在线空间理解」。")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             if engine.running {
@@ -493,7 +556,7 @@ struct Workspace: View {
 
     private var standbyControls: some View {
         Toggle("语音待命", isOn: Binding(get: { voice.standbyEnabled }, set: setStandby))
-            .accessibilityHint("开启后说托瓦即可唤醒。关闭后仍可点按说出问题。")
+            .accessibilityHint("开启后可以说中文托瓦，或单独说英文 TOVA。关闭后仍可点按说出问题。")
     }
 
     private func refreshVoicePermissions() {
@@ -511,17 +574,6 @@ struct Workspace: View {
     private var configuredService: Bool {
         guard let address = UserDefaults.standard.string(forKey: "backendURL") else { return false }
         return BackendAccess.validBaseURL(address) && BackendAccess.hasToken
-    }
-
-    private var mayEnablePairedVision: Bool {
-        #if DEBUG
-        let defaults = UserDefaults.standard
-        return defaults.bool(forKey: "devServerPaired")
-            && defaults.string(forKey: "devServerURL") == defaults.string(forKey: "backendURL")
-            && configuredService && !ServicePreference.wasSaved("cloudVision")
-        #else
-        return false
-        #endif
     }
 
     private func handleVoiceStatus(_ status: String) {
@@ -557,9 +609,8 @@ struct Workspace: View {
             return
         }
         #endif
-        announcedPairedStart = mayEnablePairedVision
         let address = UserDefaults.standard.string(forKey: "backendURL") ?? ""
-        if (cloudVision || announcedPairedStart) && configuredService && welcomedServiceAddress != address {
+        if cloudVision && configuredService && welcomedServiceAddress != address {
             welcomedServiceAddress = address
             heardLocalWelcome = true
             engine.say(cloudTTS ? SpeechPrompt.pairedWelcome : SpeechPrompt.visualWelcome)
@@ -581,7 +632,6 @@ struct Workspace: View {
             return
         }
         enteredForeground = true
-        if configuredService && !ServicePreference.wasSaved("cloudTTS") { cloudTTS = true }
         #if DEBUG
         let defaults = UserDefaults.standard
         if configuredService && defaults.bool(forKey: "devServerPaired")
@@ -617,7 +667,6 @@ struct Workspace: View {
     }
 
     private func beginGuidedPerception(resuming: Bool = false) {
-        if announcedPairedStart && mayEnablePairedVision { cloudVision = true }
         if resuming { engine.resumeGuidedPerception() }
         else { engine.startGuidedPerception() }
     }
@@ -627,7 +676,6 @@ struct Workspace: View {
             engine.say(SpeechPrompt.setup)
             return
         }
-        announcedPairedStart = false
         cloudVision = enabled
         // Assigning false to an already-off switch must still persist the spoken opt-out.
         UserDefaults.standard.set(enabled, forKey: "cloudVision")
@@ -688,11 +736,26 @@ struct Workspace: View {
                     VoiceInstructions { run(.help) }
                 }
             }
+            Section {
+                Picker("自动锁定界面", selection: $lockSeconds) {
+                    Text("关闭").tag(0)
+                    Text("1 分钟").tag(60)
+                    Text("2 分钟").tag(120)
+                }
+            } header: { Text("感知防误触") } footer: {
+                Text("仅锁定应用内操作，摄像头继续工作。长按解锁按钮两秒，或说“托瓦，解除防误触”。系统锁屏会结束感知并清空地图。")
+            }
             Section("空间感知") {
+                NavigationLink("地图标识速查") {
+                    ScrollView { TrailLegend() }.background(.white).environment(\.colorScheme, .light)
+                }
                 Picker("描述等级", selection: $engine.level) { ForEach(levels, id: \.self) { Text($0) } }
                     .onChange(of: engine.level) { _, level in defaultLevel = level }
                 Picker("场景模式", selection: $engine.mode) { ForEach(["自动识别", "室内", "室外"], id: \.self) { Text($0) } }
-                if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+                LabeledContent("设备型号", value: engine.ranging.modelName)
+                LabeledContent("后置测距", value: engine.ranging.mode(running: engine.running, receivingDepth: engine.receivingDepth))
+                if engine.ranging.supportsDepth {
+                    Text("优先使用后置激光雷达。深度不足时，地图自动改用视觉估算或只显示方向。").font(.footnote).foregroundStyle(.secondary)
                     Toggle("接近障碍提醒", isOn: $riskAlerts)
                     if riskAlerts {
                         Text("前进时接近障碍物，或前方人车持续靠近时提醒。").font(.subheadline)
@@ -702,7 +765,8 @@ struct Workspace: View {
                         Toggle("风险震动提示", isOn: $riskHaptics)
                     }
                 } else {
-                    LabeledContent("接近障碍提醒", value: "此设备无法测距")
+                    Text("此设备不支持后置场景深度。地图根据相机移动和地面位置估算，无法确定距离时只显示方向。").font(.footnote).foregroundStyle(.secondary)
+                    LabeledContent("接近障碍提醒", value: "需要后置深度测距")
                 }
                 Picker("预览方向", selection: $previewCorrection) {
                     ForEach(CameraPreviewCorrection.allCases, id: \.self) { option in
@@ -761,7 +825,10 @@ private struct VoiceInstructions: View {
 
     var body: some View {
         List {
-            Section("唤醒") { Text("语音待命时，叫「偷王」「托瓦」「头瓦」或「偷娃」就能打断播报。听到「诶，我在」再说下一句，也可以一口气说完。答复结束后 25 秒内，可以接着聊。") }
+            Section("唤醒") {
+                Text("语音待命时，单独说英文 TOVA（TOH-vuh），重音在第一节，第二节轻读，注意发 v 音。听到「诶，我在」再提问。")
+                Text("中文仍可说「托瓦，前面有什么」。答复结束后 25 秒内可以接着聊。")
+            }
             Section("出行提醒") { Text("开启空间感知和环境播报后，我会留意公交站牌、地铁导向和售票处。能确认行人灯时，我会说出拍摄时的灯色和看清的倒计时。信号可能已经变化，请独立确认过街条件。说「安静一点」可暂停自动播报。") }
             Section("使用旁白时") { Text("在空间首页用双指轻点两下，即可开始提问。再次双指轻点两下可取消本次聆听。") }
             Section("可以这样说") {
@@ -797,12 +864,16 @@ private struct ConnectionSettings: View {
         Form {
             Section {
                 LabeledContent("服务连接", value: configured ? "已设置" : "尚未设置")
+                if configured {
+                    Button("检查连接", systemImage: "network") { checkConnection() }
+                        .disabled(connecting)
+                }
                 Button(connecting ? "正在连接…" : configured ? "更换服务连接" : "连接空间服务") {
                     selectingFile = true
                 }.disabled(connecting)
                 if !status.isEmpty { Text(status).font(.subheadline) }
             } footer: {
-                Text("选择服务提供方给你的连接文件。")
+                Text(configured ? "检查连接仅验证服务和设备凭证，不发送语音或相机画面。使用局域网时请保持 Mac 唤醒并连接同一 Wi-Fi。" : "选择服务提供方给你的连接文件。")
             }
             Section {
                 Toggle("在线空间理解", isOn: $cloudVision).disabled(!configured && !cloudVision)
@@ -822,7 +893,7 @@ private struct ConnectionSettings: View {
             Section {
                 Toggle("在线朗读", isOn: $cloudTTS).disabled(!configured && !cloudTTS)
             } footer: {
-                Text("开启后，需要朗读的文字会发送到空间服务。固定提示可以离线播放。")
+                Text("默认使用手机本地朗读。在线朗读需要单独的语音服务，开启后会发送待朗读的文字。")
             }
         }
         .navigationTitle("空间服务与隐私")
@@ -842,6 +913,22 @@ private struct ConnectionSettings: View {
         if UIAccessibility.isVoiceOverRunning {
             prepareAnnouncement(message)
             UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    private func checkConnection() {
+        connecting = true
+        status = "正在检查空间服务…"
+        connectionTask = Task { @MainActor in
+            defer { connecting = false }
+            do {
+                try await BackendAccess.checkVision()
+                guard !Task.isCancelled else { return }
+                report("空间服务已连接，视觉模型已配置。")
+            } catch {
+                guard !Task.isCancelled else { return }
+                report(error.localizedDescription + " 请检查本地网络权限和 Wi-Fi。")
+            }
         }
     }
 

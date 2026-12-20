@@ -138,7 +138,9 @@ enum BackendAccess {
     }
 
     static func checkVision() async throws {
-        try await verify(request("status", method: "GET"))
+        var probe = try request("status", method: "GET")
+        probe.timeoutInterval = 10
+        try await verify(probe)
     }
 
     private static func verify(_ request: URLRequest) async throws {

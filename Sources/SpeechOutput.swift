@@ -1,10 +1,11 @@
 import AVFoundation
 import UIKit
 
-final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate {
+final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
     enum Priority: Int { case background, routine, change, attention, requested, urgent }
     @Published private(set) var speaking = false
     private(set) var spokenText = ""
+    private var localReader: AVSpeechSynthesizer?
     private var player: AVAudioPlayer?
     private var generation = UUID()
     private var synthesis: Task<Void, Never>?
@@ -31,17 +32,58 @@ final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate {
             && PromptCatalog.observationPhrases(for: text) == nil
     }
 
+    func endPerception() {
+        stop()
+        spokenText = ""
+    }
+
     func stop() {
         generation = UUID()
         synthesis?.cancel()
         synthesis = nil
         pending = nil
         remainingAudio = []
+        localReader?.delegate = nil
+        localReader?.stopSpeaking(at: .immediate)
+        localReader = nil
         player?.stop()
         player = nil
         cloud?.stop()
         cloud = nil
         speaking = false
+    }
+
+    // Sign contents and first-run questions never go to the cloud speech service.
+    func readLocal(_ text: String, requested: Bool = true) {
+        guard Self.isEnabled, PromptCatalog.volume > 0, !playingUrgent else { return }
+        if !requested && (playingReply || playingAttention || hasQueuedReply) { return }
+        stop()
+        priority = requested ? .requested : .attention
+        speakOnDevice(text)
+    }
+
+    private func speakOnDevice(_ text: String) {
+        spokenText = text
+        let reader = AVSpeechSynthesizer()
+        reader.delegate = self
+        localReader = reader
+        let sentence = AVSpeechUtterance(string: text)
+        sentence.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        sentence.rate = AVSpeechUtteranceDefaultSpeechRate * PromptCatalog.rate
+        sentence.volume = PromptCatalog.volume
+        try? PromptCatalog.preparePlayback()
+        speaking = true
+        reader.speak(sentence)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        guard synthesizer === localReader else { return }
+        localReader = nil
+        finish()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        speechSynthesizer(synthesizer, didFinish: utterance)
     }
 
     func stopRoutine() {
@@ -81,7 +123,8 @@ final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate {
         speaking = true
         if (offlineText == nil || offlineText == text || PromptCatalog.recording(for: text) != nil), playLocally(text) { return }
         guard UserDefaults.standard.bool(forKey: "cloudTTS") else {
-            useOfflineAlternative(offlineText, unavailableID: "voiceDisabled")
+            // A visual/chat model can provide novel text without a TTS subscription.
+            speakOnDevice(text)
             return
         }
         #if DEBUG

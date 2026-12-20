@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		A00000000000000000000016 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
 		A00000000000000000000006 /* TOVA.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TOVA.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000016 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Signing.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -142,14 +142,15 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 15;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "通过胸前摄像头描述环境";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "感知期间用位置和方向绘制临时路线，结束即清空。拒绝定位仍可查看相对轨迹。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "在前台聆听唤醒词、空间问题和对话。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用于在本机识别普通话唤醒词和提问。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -167,14 +168,15 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 15;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "通过胸前摄像头描述环境";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "感知期间用位置和方向绘制临时路线，结束即清空。拒绝定位仍可查看相对轨迹。";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "在前台聆听唤醒词、空间问题和对话。";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "用于在本机识别普通话唤醒词和提问。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeRight UIInterfaceOrientationLandscapeLeft";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";

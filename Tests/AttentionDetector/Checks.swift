@@ -7,6 +7,12 @@ import Vision
     }
 
     static func main() throws {
+        let trailBoards = BoardReading.extract([line("罗森"), line("卫生间 →", x: 0.58), line("罗森")])
+        precondition(trailBoards.count == 2 && trailBoards[0].shop && !trailBoards[1].shop)
+        precondition(trailBoards[1].spoken.contains("向右") && trailBoards[1].x > 0.64)
+        let poster = BoardReading.extract([line("通知"), line("周一闭馆", y: 0.55)])
+        precondition(poster.first?.text.contains("周一闭馆") == true)
+        precondition(BoardReading.extract([line("1234"), line("超市", score: 0.3), line("出口设计方案")]).isEmpty)
         let bus = AttentionSigns.read([line("公交站牌"), line("52 路", y: 0.53)])
         precondition(bus.transit == "52 路" && bus.place == .bus && !bus.signal)
         let metro = AttentionSigns.read([line("地铁站：静安寺"), line("2号线 →", y: 0.54)])

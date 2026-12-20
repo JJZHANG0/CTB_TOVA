@@ -1,4 +1,7 @@
 import Foundation
+precondition(Command("托瓦，重读路牌") == .replayBoard)
+precondition(Command("托瓦，解除防误触") == .unlockScreen)
+precondition(Command("托瓦，不要解除防误触") != .unlockScreen)
 let commands: [(String, Command)] = [
     ("执行空间描述", .start), ("请你执行空间描述", .start), ("开启空间描述", .start),
     ("关闭空间描述", .stop), ("退出语音待命", .exit), ("切换简洁描述", .level("简洁")),
@@ -40,12 +43,20 @@ for name in ["偷王", "嘿，偷王", "头王", "嘿头王", "偷娃", "偷瓦"
 for ambient in ["偷王先生的钱包", "有人喊偷王", "不要喊偷王", "他说偷王开启在线空间理解", "那个偷娃的新闻", "偷娃娃的人回来了", "偷娃的新闻", "不要喊偷瓦", "他说偷娃开启在线空间理解"] {
     precondition(Command(ambient) == nil)
 }
+for spelling in ["Towa", "Hey Towa", "To Wa", "Tava", "Toba", "Nova"] {
+    precondition(!Command.wakeWords.contains(Command.normalize(spelling)))
+    precondition(Command(spelling + "，开启感知") == nil)
+}
+for spelling in ["TOVA", "Hey, Tova", "To Wa", "Ｔ。Ｏ。Ｖ。Ａ", "抽啊", "托法"] {
+    precondition(Command.needsWakeAudio(spelling))
+}
+precondition(!Command.needsWakeAudio("托瓦") && !Command.needsWakeAudio("偷王"))
 let recordedCue = ["诶我在", "我在请说"]
 let repeated = Command.repeatedAddress("偷娃，诶我在，偷偷", acknowledgements: recordedCue)
 precondition(repeated == nil)
 let correctedWake = Command.repeatedAddress("偷娃，诶我在，偷瓦，我前面有什么", acknowledgements: recordedCue)
 precondition(correctedWake?.count == 2 && correctedWake?.latest == "偷瓦，我前面有什么")
-precondition(Command.repeatedAddress("ToWa，托瓦，偷娃", acknowledgements: [])?.count == 3)
+precondition(Command.repeatedAddress("ToVa，托瓦，偷娃", acknowledgements: [])?.count == 3)
 precondition(Command.repeatedAddress("托瓦，她说偷娃", acknowledgements: recordedCue) == nil)
 precondition(Command.repeatedAddress("“偷娃，偷瓦”", acknowledgements: recordedCue) == nil)
 let interruptedSentence = "前方有两级台阶。需要时可以叫托瓦。"
@@ -208,7 +219,7 @@ print("Voice names, overlapping welcomes, facility goals and original-wording co
 
 let forward = Command.ask("前面有什么")
 let startCue = "好，主人，我来看看。"
-for address in ["Towa", "Hey Towa", "嘿，Towa", "To Wa", "头哇", "嘿托哇", "托瓦"] {
+for address in ["Tova", "Hey Tova", "嘿，Tova", "To Va", "头哇", "嘿托哇", "托瓦"] {
     precondition(Command(address + "，开启空间感知") == .start)
     for query in ["我前面有什么", "我的前面有什么", "我正前方有啥东西", "我眼前有什么呢"] {
         precondition(Command(address + "，" + query) == forward && Command.conversationalFollowUp(query) == forward)
@@ -219,9 +230,9 @@ for address in ["Towa", "Hey Towa", "嘿，Towa", "To Wa", "头哇", "嘿托哇"
 precondition(Command("Toward a better day") == nil && Command("Towa’s camera") == nil)
 precondition(Command("偷啊，我前面有什么") == forward && Command.revisedAddress("偷哇我前面有什么").flatMap(Command.init) == forward)
 precondition(Command("偷啊我前面有什么好吃的") == nil && Command("偷啊开启在线空间理解") == nil)
-for actor in ["托瓦", "Towa", "头哇"] {
+for actor in ["托瓦", "Tova", "头哇"] {
     for playback in [[], ["空间感知已开启。"]] {
-        let accumulated = "Towa 开启空间感知。" + (playback.first ?? "") + actor + "，我前面有什么？"
+        let accumulated = "Tova 开启空间感知。" + (playback.first ?? "") + actor + "，我前面有什么？"
         precondition(Command.preferredTranscript([accumulated], playback: playback).flatMap(Command.init) == forward)
     }
     precondition(Command.userUtterance("好，主人，" + actor + "，我来看看", playback: [startCue]).map(Command.normalize) == Command.normalize(actor))
@@ -236,14 +247,14 @@ precondition(Command.userUtterance("我在请说开启空间感知", playback: [
 precondition(Command.userUtterance("诶我在开启空间感知", playback: ["诶，我在。"]) == "开启空间感知")
 precondition(Command.userUtterance("诶我在开启在线空间理解", playback: ["诶，我在。"]) == nil)
 let askItem = Command.ask(Command.unspecifiedItemQuestion)
-precondition(Command("Towa，我想找一个什么东西，你能帮我带我找吗？") == askItem)
+precondition(Command("Tova，我想找一个什么东西，你能帮我带我找吗？") == askItem)
 precondition(Command.conversationalFollowUp("我想找一样东西") == askItem)
-precondition(Command("Towa，我想找一下我的钥匙，你能帮我找到吗？") == .find("钥匙"))
+precondition(Command("Tova，我想找一下我的钥匙，你能帮我找到吗？") == .find("钥匙"))
 precondition(Command("头哇，能帮我找我的黑色卡包吗？") == .find("黑色卡包"))
 precondition(Command("头哇，帮我找一部手机") == .find("手机"))
 precondition(Command.itemReply("我的钥匙") == .find("钥匙") && Command.itemReply("就是那只红色的水杯") == .find("那只红色的水杯"))
 precondition(Command.itemReply("暂停感知") == nil && Command.itemReply("开启在线空间理解") == nil && Command.itemReply("我今天有点累") == nil)
-print("Repeated Towa addresses, front queries, overlapping playback, N-best safeguards and object clarification passed")
+print("Repeated Tova addresses, front queries, overlapping playback, N-best safeguards and object clarification passed")
 
 for phrase in ["前面有什么", "前方有什么", "左边有什么", "右边有什么", "左前方有什么", "右前方有什么", "再详细说一下"] {
     precondition(Command.followUp(" " + phrase + "？") == .ask(phrase))
@@ -508,7 +519,7 @@ precondition(!searchGate.permits(pose: pose(1), key: "左杯子", targetX: 0.2))
 precondition(searchGate.permits(pose: pose(2), key: "左杯子", targetX: 0.2))
 searchGate.accepted(pose: pose(2), key: "左杯子", targetX: 0.2)
 precondition(!searchGate.permits(pose: pose(3), key: "左杯子", targetX: 0.21))
-for words in ["托啊在详细说一下", "托瓦再详细说说", "Towa，在详细说一下"] {
+for words in ["托啊在详细说一下", "托瓦再详细说说", "Tova，在详细说一下"] {
     precondition(Command(words) == .ask("再详细说一下"), words)
 }
 precondition(Command.followUp("在详细说一下") == .ask("再详细说一下"))

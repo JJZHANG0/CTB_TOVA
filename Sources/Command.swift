@@ -1,20 +1,21 @@
 import Foundation
 
 enum Command: Equatable {
+    case unlockScreen, replayBoard
     case start, pause, resume, stop, exit, help, cloudVision(Bool), narration(Bool), level(String), ask(String), find(String)
 
     // The phone can transcribe “嘿，偷王” as “嘿头王”. Share both
     // spellings across the local phrase model, recognition hints and routing.
     private static let wangNames = ["偷王", "头王"]
     static let wangAddresses = wangNames.flatMap { [$0, "嘿" + $0] }
-    private static let names = wangNames + ["偷法", "托法", "他法", "脱法", "拖法", "头法", "托发", "tova", "towa", "托瓦", "头瓦", "托娃", "偷娃", "偷瓦", "头娃", "妥瓦", "托哇", "头哇", "陀瓦", "拖瓦", "拓瓦", "陶瓦"]
+    private static let names = wangNames + ["偷法", "托法", "他法", "脱法", "拖法", "头法", "托发", "tova", "托瓦", "头瓦", "托娃", "偷娃", "偷瓦", "头娃", "妥瓦", "托哇", "头哇", "陀瓦", "拖瓦", "拓瓦", "陶瓦"]
     // 头发 is a common noun. Only its addressed form is a wake phrase.
     private static let greetings = ["嘿", "嗨", "hey"]
     static let wakeWords = names + greetings.flatMap { greeting in
         (names + ["头发", "头花"]).map { greeting + $0 }
     }
 
-    static let recognitionHints = wangAddresses + ["TOVA", "Towa", "托瓦", "头瓦", "偷娃", "偷瓦", "嘿，偷娃", "托哇", "头哇", "嘿，托瓦", "嘿，头瓦", "嘿，头发", "Hey TOVA", "Hey Towa", "托瓦，开启空间感知", "Towa 我前面有什么", "我的前面有什么", "我想找一下我的钥匙",
+    static let recognitionHints = wangAddresses + ["托瓦，重读路牌", "托瓦，解除防误触", "TOVA", "托瓦", "头瓦", "偷娃", "偷瓦", "嘿，偷娃", "托哇", "头哇", "嘿，托瓦", "嘿，头瓦", "嘿，头发", "Hey TOVA", "托瓦，开启空间感知", "TOVA 我前面有什么", "我的前面有什么", "我想找一下我的钥匙",
                                    "恢复感知", "开启感知", "开启空间理解", "恢复空间感知", "前面有什么", "给我播放周围环境",
                                    "帮我看看前面", "查看前面的东西", "从这里到那个门口要走多少步", "到门口还有几步", "门口离我有多远",
                                    "嘿，头发，暂停感知", "托瓦，帮我找手机", "你给我开启空间感知吧", "我该往左走还是往右走", "卫生间在哪里", "我想去吸烟区", "盲道", "斑马线", "路沿"]
@@ -22,14 +23,13 @@ enum Command: Equatable {
     private var isDeviceControl: Bool {
         switch self {
         case .start, .pause, .resume, .stop, .level, .exit, .narration: return true
-        case .ask, .find, .cloudVision, .help: return false
+        case .ask, .find, .cloudVision, .help, .unlockScreen, .replayBoard: return false
         }
     }
     private static let noisyAddress = "嘿哈哈"
     // Observed Mandarin transcriptions of spoken English “Tova”. These common
     // words never open the mic window or authorize online services by themselves.
-    // The phone's Mandarin recognizer also returns these for an isolated
-    // English Towa. They only open a local listening window on their own.
+    // Voice requires independent audio evidence for these standalone forms.
     static let softWakeWords: Set<String> = ["抽啊", "托啊", "偷啊"]
     private static let misheardAddresses = ["抽啊", "托啊", "丑吧", "偷吧", "偷啊", "抽吧", "头发", "秋吧", "臭吧", "臭宝", "错啊", "头脑"]
     private static let wakeInitials = Set((wakeWords + misheardAddresses).compactMap(\.first))
@@ -37,6 +37,19 @@ enum Command: Equatable {
     static func normalize(_ transcription: String) -> String {
         transcription.folding(options: .widthInsensitive, locale: nil).lowercased()
             .components(separatedBy: separators).joined()
+    }
+
+    // Standalone English calls must pass the acoustic check. A transcript
+    // alone cannot distinguish /v/ from /w/ or a letter-by-letter spelling.
+    static func needsWakeAudio(_ text: String) -> Bool {
+        var words = normalize(text)
+        if let greeting = greetings.first(where: words.hasPrefix) { words.removeFirst(greeting.count) }
+        return words.hasPrefix("towa") || words.hasPrefix("tova") ||
+            softWakeWords.contains(words) || ["托法", "偷法", "他法", "脱法", "拖法", "头法", "托发"].contains(words)
+    }
+
+    static func containsWakeExample(_ text: String) -> Bool {
+        soundAlike(text).contains("托瓦") || normalize(text).contains("towa")
     }
 
     private static let sceneRequestPrefixes = ["麻烦你帮我", "麻烦你给我", "请你帮我", "请你给我", "麻烦帮我", "麻烦给我", "请帮我", "请给我", "麻烦你", "帮我", "给我", "请你", "麻烦", "请"]
@@ -424,7 +437,7 @@ enum Command: Equatable {
         let cues = acknowledgements.map(normalize).filter { !$0.isEmpty }.sorted { $0.count > $1.count }
         while let first = current.first, !"“「『\"".contains(first), let name = wakeWords.first(where: normalize(current).hasPrefix) {
             let remainder = remainder(current, afterNormalizedPrefix: name.count)
-            if (name.hasSuffix("tova") || name.hasSuffix("towa")) && continuesEnglishName(remainder) { break }
+            if name.hasSuffix("tova") && continuesEnglishName(remainder) { break }
             count += 1
             latest = current
             current = remainder.trimmingCharacters(in: boundaries)
@@ -570,7 +583,7 @@ enum Command: Equatable {
             // ASR can blend a misheard portion of a known welcome into a distinct
             // user address. Preserve the user's greeting when it precedes the name.
             let greeted = greetings.contains(where: normalized.hasPrefix)
-            let named = (wangNames + ["托瓦", "头瓦", "偷娃", "偷瓦", "头娃", "托哇", "头哇", "tova", "towa"]).contains(where: normalized.hasPrefix)
+            let named = (wangNames + ["托瓦", "头瓦", "偷娃", "偷瓦", "头娃", "托哇", "头哇", "tova"]).contains(where: normalized.hasPrefix)
             if prefix.count >= 4, greeted || (named && !greetings.contains(where: prefix.hasSuffix)),
                wakeWords.contains(normalized) || Command(candidate) != nil,
                texts.contains(where: { resemblesPlayback(prefix, in: $0) }) { return candidate }
@@ -694,7 +707,7 @@ enum Command: Equatable {
         }
         guard let wake = Self.wakeWords.first(where: { words.hasPrefix($0) }) else { return nil }
         let original = Self.remainder(transcription, afterNormalizedPrefix: wake.count)
-        if (wake.hasSuffix("tova") || wake.hasSuffix("towa")) && Self.continuesEnglishName(original) { return nil }
+        if wake.hasSuffix("tova") && Self.continuesEnglishName(original) { return nil }
         let addressBoundary = CharacterSet(charactersIn: ",，、:：").union(.whitespacesAndNewlines)
         if let initial = original.trimmingCharacters(in: addressBoundary).first, "“「『\"".contains(initial) { return nil }
         let fullPhrase = String(words.dropFirst(wake.count))
@@ -726,6 +739,8 @@ enum Command: Equatable {
         switch phrase {
         case "开启感知", "打开感知", "启动感知", "开始空间理解", "开启空间理解", "打开空间理解", "启动空间理解",
              "执行空间描述", "请你执行空间描述", "开启空间描述", "开始空间描述", "开启开始空间描述", "开始开启空间描述", "打开空间描述", "开启空间感知", "开始空间感知", "打开空间感知", "启动空间感知", "打开摄像头", "开启摄像头", "开始感知": self = .start
+        case "解除防误触", "解除锁屏", "解锁屏幕", "解锁": self = .unlockScreen
+        case "重读路牌", "重读标牌", "重读指示牌", "重读告示牌", "刚才的路牌", "刚才的标牌", "重读地标": self = .replayBoard
         case "暂停空间理解", "暂停感知", "暂停空间感知", "暂停空间描述", "暂停摄像头": self = .pause
         case "继续空间理解", "恢复空间理解", "恢复一下空间感知", "恢复一下感知", "恢复感知", "恢复空间感知", "恢复空间描述", "继续空间感知", "继续感知": self = .resume
         case "关闭空间理解", "结束感知", "停止空间理解", "关闭空间描述", "停止感知", "关闭感知", "关闭空间感知", "停止空间感知", "结束空间感知", "关闭摄像头": self = .stop

@@ -4,6 +4,9 @@ import Vision
 import AVFoundation
 
 final class Perception: NSObject, ObservableObject, ARSessionDelegate {
+    let ranging = RearRanging.current
+    @Published private(set) var receivingDepth = false
+    @Published private(set) var trail: TrailMap?
     @Published var status = "待开启"
     @Published var observation = "等待摄像头"
     @Published private(set) var running = false
@@ -63,7 +66,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     private var evidence = SceneEvidence()
     private var narrationGate = SceneNarrationGate()
     private var analyzing = false
-    let session = ARSession()
+    private var session: ARSession?
     let speaker = SpeechOutput()
     private let analysis = DispatchQueue(label: "tova.frames", qos: .userInitiated)
     private var lastFrame = -Double.infinity
@@ -196,6 +199,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
             }
         }
         paused = false
+        trail = TrailMap()
         running = true
         status = "正在启动摄像头"
         let token = UUID()
@@ -225,6 +229,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                     self.unavailable(allowed ? "设备不支持空间跟踪" : "请在系统设置中允许摄像头访问")
                     return
                 }
+                self.trail?.locate()
                 let config = ARWorldTrackingConfiguration()
                 config.worldAlignment = .gravity
                 self.imageOrientation = nil
@@ -232,10 +237,12 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                 let camera = ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera
                     ?? AVCaptureDevice.default(format.captureDeviceType, for: .video, position: format.captureDevicePosition)
                 self.display.start(camera: camera)
-                DoorDistance.configure(config)
-                self.session.delegateQueue = .main
-                self.session.delegate = self
-                self.session.run(config, options: [.resetTracking, .removeExistingAnchors])
+                self.ranging.configure(config)
+                let session = ARSession()
+                self.session = session
+                session.delegateQueue = .main
+                session.delegate = self
+                session.run(config, options: [.resetTracking, .removeExistingAnchors])
             }
         }
     }
@@ -252,6 +259,8 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func stop() {
+        trail?.end()
+        trail = nil
         companion.cancel(clear: true)
         clearAttention()
         openingQuestion = false
@@ -260,8 +269,11 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         waitingForDoor = false
         waitingForDestination = false
         generation = UUID()
-        session.delegate = nil
-        session.pause()
+        session?.delegate = nil
+        session?.pause()
+        // A paused session can still own its last frame and detected planes.
+        session = nil
+        receivingDepth = false
         display.stop()
         doors.reset()
         priorCenterDepth = nil
@@ -300,7 +312,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         paused = false
         status = "已停止"
         observation = "等待摄像头"
-        speaker.stop()
+        speaker.endPerception()
         onSessionEnd?()
     }
 
@@ -312,11 +324,11 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func sessionWasInterrupted(_ session: ARSession) {
-        if running { unavailable("摄像头已暂停，可重新开启") }
+        if session === self.session, running { unavailable("摄像头已暂停，可重新开启") }
     }
 
     func session(_ session: ARSession, didFailWithError error: Error) {
-        if running { unavailable("摄像头不可用，可重新开启") }
+        if session === self.session, running { unavailable("摄像头不可用，可重新开启") }
     }
 
     func say(_ text: String) {
@@ -478,7 +490,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
 
     private var recentView: Bool {
         guard let updated, abs(updated.timeIntervalSinceNow) < 0.7 else { return false }
-        if let pose = lastAnalyzedPose, let camera = session.currentFrame?.camera {
+        if let pose = lastAnalyzedPose, let camera = session?.currentFrame?.camera {
             let axis = camera.transform.columns.2
             let now = -SIMD3(axis.x, axis.y, axis.z)
             if simd_dot(now, pose.forward) < 0.96 { return false }
@@ -628,12 +640,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         lastOfflineAnswer = offlineText
         guard !alreadyPresented else { return }
         if presentAccessibleAnswer?(text) != true {
-            let wouldRepeatLocalAudio = firstObservation != nil && offlineText == firstObservation
-                && !UserDefaults.standard.bool(forKey: "cloudTTS") && PromptCatalog.recording(for: text) == nil
-                && PromptCatalog.observationPhrases(for: text) == nil
-            if !wouldRepeatLocalAudio {
-                speaker.offer(text, priority: isOpening ? .change : .requested, offlineText: offlineText, expires: expires)
-            }
+            speaker.offer(text, priority: isOpening ? .change : .requested, offlineText: offlineText, expires: expires)
         }
         onAnswer?()
     }
@@ -692,6 +699,23 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         currentSignID = nil
         attentionCaptionID = UUID()
         if !proactiveText.isEmpty { proactiveText = "" }
+    }
+
+    private func reportBoard() {
+        guard running, !answering, !listeningForCommand, riskText.isEmpty, !speaker.playingUrgent,
+              !speaker.playingReply, !speaker.hasQueuedReply, !speaker.playingAttention,
+              pendingAttention[.signal] == nil, !backend.inspectingAttention,
+              Date() >= routineSuppressedUntil, let text = trail?.nextReport() else { return }
+        speaker.readLocal(text, requested: false)
+    }
+
+    func readPin(_ pin: TrailPin?) {
+        guard let pin, let trail, trail.pins.contains(where: { $0.id == pin.id }) else {
+            speaker.readLocal("这次感知还没有记录到标牌或地标。")
+            return
+        }
+        trail.select(pin.id)
+        speaker.readLocal("当时，" + pin.message)
     }
 
     // This runs on receipt of a fresh camera sample, independently of the
@@ -832,7 +856,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
-        guard running else { return }
+        guard session === self.session, running else { return }
         let time = frame.timestamp
         let transform = frame.camera.transform
         let tracked: Bool
@@ -859,22 +883,29 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
             backend.observe(frame.capturedImage, local: "", captured: captured, target: target, orientation: orientation)
         }
         imageOrientation = orientation
-        let interval = waitingQuestion != nil ? 0.20 : 0.40
-        guard !analyzing, time - lastFrame >= interval else { return }
-        lastFrame = time
-        doors.observe(frame, orientation: orientation)
         let position = transform.columns.3
         let zAxis = transform.columns.2
         let pose = CameraPose(time: time, position: SIMD3(position.x, position.y, position.z),
                               forward: -SIMD3(zAxis.x, zAxis.y, zAxis.z), tracked: tracked)
-        analyze(frame.capturedImage, depth: frame.sceneDepth, pose: pose, captured: captured, orientation: orientation)
+        trail?.update(pose)
+        let interval = waitingQuestion != nil ? 0.20 : 0.40
+        guard !analyzing, time - lastFrame >= interval else { return }
+        lastFrame = time
+        let depth = ranging.depth(in: frame)
+        if receivingDepth != (depth != nil) { receivingDepth = depth != nil }
+        doors.observe(frame, orientation: orientation, depth: depth, supportsDepth: ranging.supportsDepth)
+        analyze(frame.capturedImage, depth: depth, pose: pose, captured: captured,
+                orientation: orientation, lens: trail?.lens(for: frame, orientation: orientation))
     }
 
     private func analyze(_ buffer: CVPixelBuffer, depth: ARDepthData?, pose: CameraPose, captured: Date,
-                         orientation: CGImagePropertyOrientation) {
+                         orientation: CGImagePropertyOrientation, lens: TrailLens? = nil) {
         guard !analyzing else { return }
         analyzing = true
         let token = generation
+        var snapshot = trail?.pose
+        if let lens { snapshot?.point = lens.position }
+        let viewpoint = snapshot
         let needsFirstAnswer = waitingQuestion != nil
         analysis.async {
             let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: orientation)
@@ -894,6 +925,13 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                 self.analyzing = false
                 guard self.generation == token, self.imageOrientation == orientation, abs(captured.timeIntervalSinceNow) < 3 else { return }
                 let objects = detections ?? []
+                if let trail = self.trail {
+                    let items = objects.prefix(48).compactMap { detection -> MapObject? in
+                        guard let lens, let kind = MapKind.byName[detection.name] else { return nil }
+                        return lens.object(kind, box: detection.rect, depth: detection.distance, floor: trail.survey.floor)
+                    }
+                    trail.show(items, age: -captured.timeIntervalSinceNow)
+                }
                 let inferred = sceneLabels.map { self.evidence.update(labels: $0) } ?? self.scene
                 self.scene = self.mode == "自动识别" ? inferred : self.mode
                 let selected = self.target.isEmpty ? objects : objects.filter { $0.name == self.target }
@@ -928,10 +966,20 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
                     return side + object.name + range
                 }.sorted()
                 let seesSignal = self.target.isEmpty && objects.contains { $0.name == "信号灯" }
-                if self.narrating && !self.listeningForCommand {
+                if let viewpoint, let trail = self.trail {
                     self.attention.observe(buffer, orientation: orientation,
-                                           seesSignal: objects.contains { $0.name == "信号灯" }, time: pose.time)
+                                           seesSignal: objects.contains { $0.name == "信号灯" }, time: pose.time) { [weak self = self, weak trail] boards in
+                        guard let self, let trail, self.trail === trail else { return }
+                        // OCR is asynchronous. Use only the depth paired with this image,
+                        // never a later camera frame or a previous valid reading.
+                        trail.record(boards, at: viewpoint, lens: lens) { center in
+                            guard let depth, let uv = RearCameraProjection.depthPoint(for: center, orientation: orientation) else { return nil }
+                            return depth.centralDistance(x: uv.x, y: uv.y, radius: 0.009)
+                        }
+                        self.reportBoard()
+                    }
                 }
+                self.reportBoard()
                 let sceneKey = ([self.scene, self.riskText, seesSignal ? "信号灯" : ""] + landmarks).joined(separator: "|")
                 let mayNarrate = self.narrating && !self.answering && !self.listeningForCommand && !self.speaker.speaking
                     && self.riskText.isEmpty && Date() >= self.routineSuppressedUntil

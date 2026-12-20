@@ -146,6 +146,10 @@ import UIKit
             let point = RearCameraProjection.depthPoint(for: upperLeftVision, orientation: rotation)!
             precondition(DepthEstimate.sample(depth, confidence: confidence, at: point, radius: 0.025) == meters)
         }
+        CVPixelBufferLockBaseAddress(confidence, [])
+        memset(CVPixelBufferGetBaseAddress(confidence)!, 0, CVPixelBufferGetBytesPerRow(confidence) * 40)
+        CVPixelBufferUnlockBaseAddress(confidence, [])
+        precondition(DepthEstimate.sample(depth, confidence: confidence, at: upperLeftVision, radius: 0.025) == nil)
         precondition(RearCameraProjection.orientation(interface: .landscapeRight, cameraUp: SIMD2(0,-1), previous: nil) == .down)
         precondition(RearCameraProjection.orientation(interface: .unknown, cameraUp: SIMD2(0,0.1), previous: .down) == .down)
         // During AR relocalization the physical camera still supplies capture

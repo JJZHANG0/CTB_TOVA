@@ -218,25 +218,15 @@ final class DoorDistance {
     private var busy = false
     private var observations = DoorObservations()
 
-    static func configure(_ config: ARWorldTrackingConfiguration) {
-        if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
-            config.frameSemantics.insert(.sceneDepth)
-            config.planeDetection.insert(.vertical)
-        }
-        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.meshWithClassification) {
-            config.sceneReconstruction = .meshWithClassification
-        }
-    }
-
     /// Called on the camera delegate's main queue, alongside throttled Vision sampling.
-    func observe(_ frame: ARFrame, orientation: CGImagePropertyOrientation) {
+    func observe(_ frame: ARFrame, orientation: CGImagePropertyOrientation, depth: ARDepthData?, supportsDepth: Bool) {
         guard case .normal = frame.camera.trackingState else {
             reset()
             return
         }
-        guard let depth = frame.sceneDepth, depth.confidenceMap != nil else {
+        guard let depth else {
             reset()
-            if !ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+            if !supportsDepth {
                 observations.update([], time: frame.timestamp)
             }
             return

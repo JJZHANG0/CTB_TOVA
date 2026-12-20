@@ -23,6 +23,34 @@ func flush(_ seconds: TimeInterval) {
     }
 }
 
+func wakeClip(_ name: String) -> [AVAudioPCMBuffer] {
+    let url = Bundle.main.url(forResource: name, withExtension: "wav")!
+    let file = try! AVAudioFile(forReading: url)
+    let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))!
+    try! file.read(into: buffer)
+    return [buffer]
+}
+let english = Voice()
+let callAudio = wakeClip("Tova")
+var englishCalls = 0
+english.onWake = { englishCalls += 1 }
+english.start()
+let stale = english.simulatedInput!
+english.simulateEnglishCall(wakeClip("Towa"))
+precondition(englishCalls == 0 && !english.commandWindow)
+english.simulateEnglishCall(callAudio)
+stale("托瓦", true)
+english.simulateEnglishCall(callAudio)
+precondition(englishCalls == 1 && english.commandWindow && english.acknowledgementPlaying)
+english.stop()
+english.start()
+english.expectAccessibilitySpeech("你可以叫 TOVA。")
+english.simulateEnglishCall(callAudio)
+precondition(!english.commandWindow && englishCalls == 1)
+english.stop()
+english.simulateEnglishCall(callAudio)
+precondition(englishCalls == 1)
+print("English audio match, near miss, echo guard and late callback checks passed.")
 voice.start()
 let firstInput = voice.simulatedInput!
 output.offer(SpeechPrompt.welcome, priority: .requested)
@@ -94,10 +122,10 @@ spacedVoice.execute = { commands.append($0) }
 spacedVoice.start()
 let beforeSpacedCommand = commands
 let pausedDelivery = spacedVoice.simulatedInput!
-pausedDelivery("Tova", false)
+pausedDelivery("托瓦", false)
 flush(0.48)
 precondition(spacedVoice.commandWindow)
-pausedDelivery("Tova，开启空间理解", true)
+pausedDelivery("托瓦，开启空间理解", true)
 precondition(commands == beforeSpacedCommand + [.start])
 spacedVoice.simulatedInput!("前面有什么？", true)
 precondition(commands == beforeSpacedCommand + [.start, .ask("前面有什么")])
@@ -183,22 +211,22 @@ repeatVoice.execute = { command in
     quickCues.append(repeatVoice.acknowledgeThisTurn)
 }
 repeatVoice.start()
-repeatVoice.simulatedInput!("Towa，开始感知", true)
+repeatVoice.simulatedInput!("托瓦，开始感知", true)
 repeatSpeaker.offer(SpeechPrompt.welcome, priority: .requested)
 repeatVoice.answerReady()
-repeatVoice.simulatedInput!("Towa，我前面有什么", false)
+repeatVoice.simulatedInput!("托瓦，我前面有什么", false)
 precondition(!repeatSpeaker.speaking)
 repeatVoice.simulatedInput!("", false)
 flush(0.44)
 precondition(repeats == [.start, .ask("前面有什么")] && quickCues == [true,true])
-repeatVoice.simulatedInput!("Towa", true)
+repeatVoice.simulatedInput!("托瓦", true)
 precondition(repeatVoice.commandWindow && repeatVoice.acknowledgementPlaying)
 repeatVoice.simulatedInput!("诶我在", true)
 repeatVoice.simulatedInput!("我前面有什么", true)
 precondition(repeats.count == 3 && repeats.last == .ask("前面有什么") && !quickCues.last!)
-repeatVoice.simulatedInput!("Towa", true)
+repeatVoice.simulatedInput!("托瓦", true)
 precondition(repeatVoice.acknowledgementPlaying)
-repeatVoice.simulatedInput!("Towa", true)
+repeatVoice.simulatedInput!("托瓦", true)
 precondition(repeatVoice.acknowledgementPlaying)
 repeatVoice.simulatedInput!("我想找个东西你能帮我吗", true)
 precondition(repeats.last == .ask(Command.unspecifiedItemQuestion))
@@ -212,26 +240,27 @@ flush(0.75)
 precondition(repeats.last == .find("钥匙"))
 repeatVoice.stop()
 repeatVoice.start()
-repeatVoice.simulatedInput!("抽啊", true)
-precondition(repeatVoice.commandWindow && repeatVoice.acknowledgementPlaying)
-repeatVoice.simulatedInput!("开启在线空间理解", true)
+for near in ["抽啊", "Towa", "Tava", "Toba", "Nova", "T. O. V. A.", "TOVA", "Towa，开启在线空间理解"] {
+    repeatVoice.simulatedInput!(near, true)
+    precondition(!repeatVoice.commandWindow && !repeatVoice.acknowledgementPlaying)
+}
 precondition(repeats.last == .find("钥匙"))
 repeatVoice.stop()
-print("Repeated Towa, mid-answer interruption, transient echo, cancellation, local cue and item clarification passed.")
+print("Repeated Mandarin calls, mid-answer interruption, transient echo, cancellation, local cue and item clarification passed.")
 let revision = Voice()
 revision.bind(to: speaker)
 var revised = [Command]()
 revision.execute = { revised.append($0) }
 revision.start()
 let revise = revision.simulatedInput!
-revise("TOVA", false)
+revise("托瓦", false)
 revise("偷", false)
 revise("偷啊", false)
 revise("偷啊开启空间感知", true)
 precondition(revised == [.start])
 revision.simulatedInput!("头啊我今天有点累能陪我聊会儿吗", true)
 precondition(revised.count == 1)
-revision.simulatedInput!("TOVA", false)
+revision.simulatedInput!("托瓦", false)
 revision.simulatedInput!("头啊我今天有点累能陪我聊会儿吗", true)
 precondition(revised.last == .ask("我今天有点累能陪我聊会儿吗"))
 revision.stop()
@@ -258,7 +287,7 @@ precondition(chatTurns.last == .ask("那你再给我讲个有趣的故事吧") &
 flush(0.75)
 chat.simulatedInput!("那它是什么颜色的", true)
 precondition(!chat.canContinue && chatTurns.count == 2)
-chat.simulatedInput!("TOVA，帮我看看这边", true)
+chat.simulatedInput!("托瓦，帮我看看这边", true)
 precondition(chatTurns.last == .ask("帮我看看这边"))
 chat.stop()
 
@@ -517,8 +546,9 @@ defaults.set(false, forKey: "cloudTTS")
 defaults.set(0.9, forKey: "rate")
 output.offer(answer, priority: .requested, offlineText: "镜头右侧可能有手机") // queued behind the warning
 let queueDeadline = Date().addingTimeInterval(7)
-while !output.spokenText.contains("右边可能有手机") && Date() < queueDeadline { flush(0.05) }
-precondition(output.spokenText.contains("右边可能有手机"))
+// The full model reply must survive the warning queue, even without cloud TTS.
+while output.spokenText != answer && Date() < queueDeadline { flush(0.05) }
+precondition(output.spokenText == answer)
 let playbackDeadline = Date().addingTimeInterval(8)
 while output.speaking && Date() < playbackDeadline { flush(0.05) }
 precondition(!output.speaking) // every constituent recording finished
@@ -540,3 +570,24 @@ defaults.set(0.0, forKey: "volume")
 output.offer(local, priority: .requested)
 precondition(!output.speaking)
 print("Offline speech passed: current-frame objects, directions and ranges, no detections, search, muted output, cloud failure, interruption and queued priority playback.")
+
+let board = "左前方的标牌写着，卫生间，向右"
+output.readLocal(board, requested: false)
+precondition(!output.speaking)
+defaults.set(0.01, forKey: "volume")
+output.readLocal(board, requested: false)
+precondition(output.playingAttention && output.spokenText == board)
+output.offer("前方有人靠近，请留意。", priority: .urgent)
+output.readLocal(board)
+precondition(output.playingUrgent && output.spokenText != board)
+output.stop()
+output.readLocal(board)
+precondition(output.playingReply && output.spokenText == board)
+output.endPerception()
+precondition(!output.speaking && output.spokenText.isEmpty)
+print("Local board mute, automatic reading, urgent interruption, replay and cleanup passed.")
+
+output.offer("画面中是一张蓝色的指示牌。", priority: .requested, offlineText: "镜头右侧可能有手机")
+precondition(output.playingReply && output.spokenText == "画面中是一张蓝色的指示牌。")
+output.stop()
+print("New model answers use on-device speech without a cloud TTS subscription.")

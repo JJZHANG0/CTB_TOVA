@@ -22,6 +22,16 @@ cp -n .env.example .env
 
 `http://127.0.0.1:8765` 仅供本机调试。通过 App 的「连接空间服务」导入文件时，模拟器和真机都需要可达且证书受信任的 HTTPS 地址。局域网 Debug 配对见下文。使用流式语音识别时，反向代理还需支持 WebSocket。此后端面向单设备开发。
 
+### 已配对的 Mac 开发机
+
+后端使用项目的 `.venv` 和 `.env`。在已配对的 Mac 上双击 `start_phone.command` 即可启动或更新当前登录会话的 HTTPS 服务。默认绑定 en0 的局域网 IPv4 和 8766 端口。切换接口可从此目录运行 `./start_phone.command en1`。Mac 需要保持唤醒，iPhone 需要允许 TOVA 使用本地网络，且两台设备在可互访的网络上。USB 安装不等于网络互通。
+
+运行副本、密钥配置、专用证书及配对文件只保存在当前用户的 `~/Library/Application Support/TOVA/SpatialService/` 下，目录权限为 0700。不要分发该目录或 `.env`。服务不会设置开机自启。停止服务可运行 `launchctl remove com.tova.spatial.local`。首次使用或更新证书后，需要按下文的 Debug 配对步骤向手机导入该目录的 `pairing.json`。证书有效期 30 天。
+
+更换模型密钥时只在 Mac 上修改 `.env` 的 `ARK_API_KEY`，保留 `TOVA_CLIENT_TOKEN`，再运行 `start_phone.command` 更新运行副本。新密钥验证成功后到服务商控制台撤销旧密钥。手机不需要接触模型密钥。
+
+在「设置 → 空间服务与隐私」点「检查连接」，仅请求状态接口。在线聊天可使用本机朗读。需要视觉分析时，打开「在线空间理解」，开启后相机关键画面会经 Mac 发往模型服务。语音流和云端朗读各需额外配置，未开通时请保持关闭。
+
 ### 同一局域网的 Debug 真机配对
 
 Mac 与 iPhone 接入同一 Wi-Fi。在 Mac 的 backend 目录执行以下命令。把 `en0` 替换为实际连接 Wi-Fi 的接口。工作目录和 Python 环境放在本机临时目录，方便后台服务读取 iCloud 工程的运行副本。

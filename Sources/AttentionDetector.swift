@@ -18,7 +18,61 @@ struct AttentionLine {
     let confidence: Float
 }
 
+// Local OCR only. Direction words in the text describe the sign itself,
+// independently of where the board appeared in the camera image.
+struct BoardReading {
+    let text: String
+    let x: Double
+    let shop: Bool
+    var y: Double = 0.5
+    var key: String {
+        let value = spoken.lowercased().filter { !$0.isWhitespace && !$0.isPunctuation }
+        return ["lawson", "罗森便利店"].contains(value) ? "罗森" : value
+    }
+    var spoken: String {
+        var value = text
+        for (arrows, word) in [("←⬅", "向左"), ("→➜➔➞➡", "向右"), ("↑⬆", "向前"), ("↓⬇", "向下"),
+                               ("↗", "右前方"), ("↖", "左前方"), ("↘", "右下方"), ("↙", "左下方")] {
+            for arrow in arrows { value = value.replacingOccurrences(of: String(arrow), with: "，" + word) }
+        }
+        return value
+    }
+
+    static func extract(_ input: [AttentionLine]) -> [Self] {
+        let lines = input.prefix(64).filter { $0.confidence >= 0.65 && $0.box.height >= 0.016 }
+            .sorted { $0.box.midY > $1.box.midY }
+        var result = [Self]()
+        for line in lines {
+            var text = line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (2...68).contains(text.count), text.range(of: #"会议纪要|设计方案|测试用例|需求文档|扫码|优惠|促销|[?？]|https?://"#, options: .regularExpression) == nil else { continue }
+            let name = text.lowercased().replacingOccurrences(of: " ", with: "")
+            let landmark = name.range(of: #"^(罗森|lawson|全家|familymart|7-eleven|711便利店|星巴克|starbucks|麦当劳|肯德基|kfc|瑞幸咖啡|luckincoffee|[\p{Han}a-z0-9·]{1,18}(便利店|药房|药店|超市|书店|餐厅|咖啡店|商场|酒店|商厦|广场|银行|医院|图书馆|博物馆|公园|大厦|商店|分店|面包店|购物中心|大学|饭店|茶饮|店))$"#, options: .regularExpression) != nil
+            let sign = name.range(of: #"出口|入口|出入口|安全通道|紧急|疏散|停用|维修|关闭|闭馆|禁止|严禁|请勿|注意|小心|警告|告示|通知|公告|提示|施工|绕行|通行|当心|危险|开放时间|营业时间|卫生间|洗手间|厕所|售票|服务台|咨询处|电梯|楼梯|站台|地铁|公交|停车|无障碍|检票|候车|换乘|售票处|站牌|通道|前台|咨询台|售货处|候机|安检|到达|出发|游客中心|服务中心|行李提取|往.{1,12}方向|下一站|号线|^[\p{Han}]{2,10}(路|街|站|大道|巷)$|exit|entrance|restroom|toilet|warning|caution|closed|noentry|busstop|busstation|metrostation|ticketoffice|platform|[←⬅→➜➔➞➡↑⬆↓⬇↗↖↘↙]"#, options: .regularExpression) != nil
+            guard landmark || sign else { continue }
+            let box = line.box
+            if let arrow = lines.first(where: {
+                $0.text.count == 1 && "←⬅→➜➔➞➡↑⬆↓⬇↗↖↘↙".contains($0.text)
+                    && abs($0.box.midY - box.midY) < box.height * 0.7
+                    && max(box.minX - $0.box.maxX, $0.box.minX - box.maxX) < 0.09
+            }) { text += " " + arrow.text }
+            if ["公告", "告示", "通知", "温馨提示", "注意事项", "营业时间", "开放时间", "公交站牌", "公交站", "busstop"].contains(name) {
+                let details = lines.filter { other in
+                    let gap = box.minY - other.box.maxY
+                    return gap >= -0.005 && gap < max(0.13, box.height * 3) &&
+                        abs(other.box.midX - box.midX) < 0.19
+                }.sorted { $0.box.midY > $1.box.midY }
+                for detail in details.prefix(4) { text += "，" + detail.text }
+            }
+            let item = Self(text: String(text.prefix(180)), x: Double(box.midX), shop: landmark, y: Double(box.midY))
+            if !result.contains(where: { $0.key == item.key || $0.text.contains(item.text) }) { result.append(item) }
+            if result.count == 8 { break }
+        }
+        return result
+    }
+}
+
 struct AttentionReading {
+    var boards = [BoardReading]()
     var signal = false
     // Semantic key stays on the phone, used only to compare successive scans.
     var transit: String?
@@ -240,7 +294,7 @@ struct AttentionHistory {
 }
 
 /// Call observe and reset on the main thread; the callback also runs there.
-/// Image and OCR text stay on device. Only event kind and recheck status escape.
+/// The caller consumes local board readings only for the active session.
 final class AttentionDetector {
     var onEvent: ((AttentionEvent, Bool) -> Void)?
     private let worker = DispatchQueue(label: "tova.attention.ocr", qos: .utility)
@@ -262,10 +316,11 @@ final class AttentionDetector {
     }
 
     func observe(_ buffer: CVPixelBuffer, orientation: CGImagePropertyOrientation, seesSignal: Bool,
-                 time: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+                 time: TimeInterval = ProcessInfo.processInfo.systemUptime,
+                 boards: @escaping ([BoardReading]) -> Void = { _ in }) {
         let id = generation
         if let recheck = history.object(seesSignal, time: time) { onEvent?(.signal, recheck) }
-        guard id == generation, !inFlight, time - lastScan >= 1.4 else { return }
+        guard id == generation, !inFlight, time - lastScan >= 1.0 else { return }
         inFlight = true
         lastScan = time
         worker.async { [weak self] in
@@ -274,6 +329,7 @@ final class AttentionDetector {
                 guard let self else { return }
                 self.inFlight = false
                 guard id == self.generation, let result, ProcessInfo.processInfo.systemUptime - time <= 3.8 else { return }
+                boards(result.boards)
                 let events = self.history.text(result, time: time)
                 if let recheck = events.signal { self.onEvent?(.signal, recheck) }
                 if events.transit && self.generation == id { self.onEvent?(.transit, false) }
@@ -298,6 +354,7 @@ final class AttentionDetector {
             return AttentionLine(text: first.string, box: observation.boundingBox, confidence: first.confidence)
         }
         var result = AttentionSigns.read(lines)
+        result.boards = BoardReading.extract(lines)
         result.signal = result.signal || lamp
         return result
     }

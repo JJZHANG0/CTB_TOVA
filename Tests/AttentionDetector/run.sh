@@ -19,5 +19,8 @@ arch=$(uname -m)
 xcrun --sdk iphonesimulator swiftc -target "$arch-apple-ios17.0-simulator" -sdk "$sdk" \
     Sources/AttentionDetector.swift Tests/AttentionDetector/Checks.swift -o "$app/AttentionChecks"
 shift
-if [ "$#" -eq 0 ]; then set -- "$PWD/Tests/AttentionDetector/Fixtures"; fi
+if [ "$#" -eq 0 ]; then
+    cp -R Tests/AttentionDetector/Fixtures "$scratch/Fixtures"
+    set -- "$scratch/Fixtures"
+fi
 xcrun simctl spawn "$device" "$app/AttentionChecks" "$@"

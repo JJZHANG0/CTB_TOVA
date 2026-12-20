@@ -4,7 +4,7 @@ import Speech
 /// A small, local Mandarin phrase model. Recognition can start while it is being prepared.
 final class WakeLanguageModel: @unchecked Sendable {
     static let shared = WakeLanguageModel()
-    private static let version = "9"
+    private static let version = "10"
     private let lock = NSLock()
     private var state = "idle"
     private var configuration: SFSpeechLanguageModel.Configuration?
@@ -77,7 +77,7 @@ final class WakeLanguageModel: @unchecked Sendable {
         for command in commands {
             data.insert(phraseCount: .init(phrase: command, count: 5))
         }
-        for address in Command.wangAddresses + ["托瓦", "嘿托瓦", "头瓦", "嘿头瓦", "偷娃", "偷瓦", "嘿偷娃", "头娃", "托哇", "头哇", "嘿头哇", "TOVA", "嘿TOVA", "Hey TOVA", "Towa", "Hey Towa"] {
+        for address in Command.wangAddresses + ["托瓦", "嘿托瓦", "头瓦", "嘿头瓦", "偷娃", "偷瓦", "嘿偷娃", "头娃", "托哇", "头哇", "嘿头哇", "TOVA", "嘿TOVA", "Hey TOVA"] {
             data.insert(phraseCount: .init(phrase: address, count: Command.wangAddresses.contains(address) ? 20 : 6))
             for command in commands {
                 let phrase = address.last?.isASCII == true ? address + " " + command : address + command

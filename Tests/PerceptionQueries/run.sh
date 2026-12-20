@@ -31,7 +31,7 @@ xcrun coremlcompiler compile Sources/yolov8n.mlpackage "$app" --platform iOS --d
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator swiftc -D DEBUG -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" \
   -module-cache-path "$scratch/modules" \
-  Sources/TOVA.swift Sources/Companion.swift Sources/SpatialBackend.swift Sources/FrameFingerprint.swift \
+  Sources/RearRanging.swift Sources/TrailSurvey.swift Sources/TrailMap.swift Sources/TOVA.swift Sources/Companion.swift Sources/SpatialBackend.swift Sources/FrameFingerprint.swift \
   Sources/DevelopmentPairing.swift Sources/ObjectDetector.swift Sources/AttentionDetector.swift Sources/CameraPreview.swift \
   Sources/CenterDepth.swift Sources/DoorDistance.swift Sources/DepthEstimate.swift Sources/SceneEvidence.swift Sources/Command.swift \
   Sources/SpeechOutput.swift Sources/GuideAudio.swift Sources/CloudVoice.swift Tests/PerceptionQueries/Checks.swift \
