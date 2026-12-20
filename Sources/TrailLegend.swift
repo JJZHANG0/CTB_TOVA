@@ -30,6 +30,10 @@ struct TrailArrow: View {
 struct TrailGlyph: View {
     let kind: MapKind
     var size: CGFloat = 25
+    var placement: MapPlacement? = nil
+
+    private var outlined: Bool { placement == .directionOnly || placement == .estimated }
+
     var body: some View {
         Group {
             switch kind {
@@ -46,10 +50,19 @@ struct TrailGlyph: View {
                     .frame(width: 28, height: 11).rotationEffect(.degrees(-25))
             default:
                 Image(systemName: kind.style.symbol).font(.system(size: size * 0.52, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: size, height: size)
-                    .background(kind.tint, in: Circle()).overlay(Circle().stroke(.white, lineWidth: 1.5))
+                    .foregroundStyle(outlined ? kind.tint : .white).frame(width: size, height: size)
+                    .background(outlined ? Color.white : kind.tint, in: Circle())
+                    .overlay {
+                        if placement == .estimated {
+                            Circle().fill(kind.tint.opacity(0.10))
+                                .overlay(Circle().strokeBorder(kind.tint, style: StrokeStyle(lineWidth: 2, dash: [4, 2])))
+                        } else {
+                            Circle().strokeBorder(outlined ? kind.tint : .white, lineWidth: 1.6)
+                        }
+                    }
             }
-        }.accessibilityLabel(kind.style.name)
+        }.accessibilityElement(children: .ignore)
+            .accessibilityLabel(kind.style.name + (placement.map { "，" + $0.rawValue } ?? ""))
     }
 }
 
@@ -75,13 +88,19 @@ struct TrailLegend: View {
                         .stroke(Color.gray, style: StrokeStyle(lineWidth: 2, dash: [4,3])).frame(width: 32, height: 1)
                 }
             }.padding(.vertical, 10).background(trailBlue.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+            HStack(spacing: 4) {
+                ForEach([MapPlacement.measured, .estimated, .directionOnly], id: \.self) { placement in
+                    key(placement.rawValue) { TrailGlyph(kind: .shop, size: 29, placement: placement) }
+                }
+            }
+            Text("实心图标表示已用深度测距。虚线边框表示估算位置。空心图标连着虚线时，只能判断当时的方向，线长与距离无关。")
             section("地点和建筑", [.shop, .sign, .wall, .column], columns: 4)
             section("道路与常见障碍", road)
             Text("本图将自行车、摩托车和电瓶车归为“非机动车”。汽车、卡车和公交车等统一归为“机动车”，不区分燃油和电动。")
                 .foregroundStyle(.secondary)
             section("日常物品", home)
             Divider()
-            Text("虚线只表示观察方向。灰色立面和疑似柱体是估计，黄点会随当前画面消失。信号灯图标不表示灯色。")
+            Text("灰色立面和疑似柱体是估计，行人黄点会随画面消失。信号灯图标不表示灯色。")
             Text("台阶、坑洞和玻璃门等可能漏检。空白处不代表安全可通行。").fontWeight(.semibold)
         }.font(.footnote).foregroundStyle(navy).padding(20).background(.white)
     }

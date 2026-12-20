@@ -18,6 +18,7 @@ struct TrailPin: Identifiable {
     var calibratedBearing: Double?
     var location: MapPoint?
     var measured = false
+    var placement: MapPlacement { MapPlacement(point: location, measured: measured) }
     var bearing: Double { calibratedBearing ?? pose.angle + (reading.x - 0.5) * .pi / 2 }
     var summary: String {
         guard message.count > 42 else { return message }
@@ -26,11 +27,24 @@ struct TrailPin: Identifiable {
         if let boundary, first.distance(from: first.startIndex, to: boundary) > 12 {
             return String(first[..<boundary]) + "。可重读完整标牌。"
         }
-        return "发现长告示，" + String(reading.spoken.prefix(16)) + "。可重读完整标牌。"
+        return side + "有长告示，" + String(reading.spoken.prefix(16)) + "。可重读完整标牌。"
+    }
+    private var side: String {
+        reading.x < 0.36 ? "左前方" : reading.x > 0.64 ? "右前方" : "前方"
     }
     var message: String {
-        let side = reading.x < 0.36 ? "左前方" : reading.x > 0.64 ? "右前方" : "前方"
-        return side + (reading.shop ? "看到" : "的标牌写着，") + reading.spoken
+        side + (reading.shop ? "有" : "的标牌写着，") + reading.spoken
+    }
+
+    // The direction belongs to the observation, even if a later fix improved the pin.
+    func spoken(full: Bool) -> String {
+        let content = full ? message : summary
+        let pause = content.last.map { "。！？.!?".contains($0) } == true ? "" : "。"
+        switch placement {
+        case .directionOnly: return content + pause + "距离未知。"
+        case .estimated: return content + pause + "位置为估算。"
+        case .measured: return content + pause + "已测距。"
+        }
     }
 }
 
@@ -249,7 +263,8 @@ final class TrailMap: NSObject, ObservableObject, CLLocationManagerDelegate {
         while !pending.isEmpty {
             let item = pending.removeFirst()
             if item.time.timeIntervalSinceNow > -12, let pin = pins.first(where: { $0.id == item.id }) {
-                return item.time.timeIntervalSinceNow < -3 ? "刚才，" + pin.summary : pin.summary
+                let prefix = item.time.timeIntervalSinceNow < -3 ? "刚才，" : ""
+                return prefix + pin.spoken(full: false)
             }
         }
         return nil

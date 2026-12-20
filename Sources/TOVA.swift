@@ -41,7 +41,9 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     @Published var cloudStatus = "正在本地观察"
     @Published private(set) var answerText = ""
     @Published private(set) var answering = false
-    @Published private(set) var riskText = ""
+    @Published private var approachText = ""
+    @Published private var tooClose = false
+    var riskText: String { tooClose ? "镜头前可能有障碍物，距离不足 20 厘米。" : approachText }
     @Published private(set) var proactiveText = ""
 
     private let detector = ObjectDetector()
@@ -63,6 +65,9 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     private var lastRoutineText = ""
     private var cloudNarrationUnavailable = false
     private var proximity = ProximityAlert()
+    private var closeWarning = CloseWarning()
+    private let closeSound = CloseWarningSound()
+    private var lastCloseCheck = -Double.infinity
     private var evidence = SceneEvidence()
     private var narrationGate = SceneNarrationGate()
     private var analyzing = false
@@ -405,8 +410,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         acknowledgeStart = false
         resumeWithNarration = false
         routineSuppressedUntil = .distantPast
-        proximity = ProximityAlert()
-        riskText = ""
+        resetRiskAlerts()
         target = ""
         updated = nil
         positions = []
@@ -817,12 +821,12 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func readPin(_ pin: TrailPin?) {
-        guard let pin, let trail, trail.pins.contains(where: { $0.id == pin.id }) else {
+        guard let id = pin?.id, let trail, let current = trail.pins.first(where: { $0.id == id }) else {
             speaker.readLocal("这次感知还没有记录到标牌或地标。")
             return
         }
-        trail.select(pin.id)
-        speaker.readLocal("当时，" + pin.message)
+        trail.select(id)
+        speaker.readLocal("当时，" + current.spoken(full: true))
     }
 
     // This runs on receipt of a fresh camera sample, independently of the
@@ -918,21 +922,48 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         onAnswer?()
     }
 
-    private func checkProximity(_ distance: Float?, objects: [SeenObject], pose: CameraPose) {
-        let enabled = UserDefaults.standard.object(forKey: "riskAlerts") as? Bool ?? true
-        guard enabled else {
-            proximity = ProximityAlert()
-            riskText = ""
-            return
+    func resetRiskAlerts() {
+        proximityAnnouncement = UUID()
+        proximity = ProximityAlert()
+        approachText = ""
+        closeWarning = CloseWarning()
+        lastCloseCheck = -.infinity
+        tooClose = false
+        closeSound.stop()
+    }
+
+    private func checkCloseObstacle(_ frame: ARFrame, depth: ARDepthData?) {
+        let time = frame.timestamp
+        guard time - lastCloseCheck >= 0.08 else { return }
+        lastCloseCheck = time
+        guard UserDefaults.standard.object(forKey: "riskAlerts") as? Bool != false else { return }
+        let fresh = ProcessInfo.processInfo.systemUptime - time < 0.25
+        let near = fresh && CloseObstacle.detected(in: frame, depth: depth)
+        let play = closeWarning.update(near: near, time: time)
+        if tooClose != closeWarning.active {
+            tooClose = closeWarning.active
+            if tooClose {
+                proximityAnnouncement = UUID()
+                approachText = ""
+                speaker.stopRoutine()
+                if play && UserDefaults.standard.bool(forKey: "riskHaptics") {
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                }
+            }
         }
+        if play { closeSound.play() }
+    }
+
+    private func checkProximity(_ distance: Float?, objects: [SeenObject], pose: CameraPose) {
+        guard !tooClose, UserDefaults.standard.object(forKey: "riskAlerts") as? Bool != false else { return }
         let sensitivity = UserDefaults.standard.string(forKey: "riskSensitivity") ?? "标准"
         let pathObjects = objects.compactMap { object -> PathObject? in
             guard let distance = object.distance else { return nil }
             return PathObject(name: object.name, rect: object.rect, distance: distance)
         }
         let entered = proximity.update(pose: pose, depth: distance, objects: pathObjects, sensitivity: sensitivity)
-        if proximity.active == nil { riskText = "" }
-        if entered != nil { riskText = proximity.descriptionAtAlert }
+        if proximity.active == nil { approachText = "" }
+        if entered != nil { approachText = proximity.descriptionAtAlert }
         guard entered != nil else { return }
         // A newly detected hazard must not be silenced for the whole command
         // window. Leave room for the short wake cue and recheck before speaking.
@@ -941,9 +972,9 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         let token = generation
         let speak = { [weak self] in
             guard let self, self.generation == token, self.proximityAnnouncement == id,
-                  self.running, self.proximity.active != nil, !self.riskText.isEmpty,
+                  self.running, !self.tooClose, self.proximity.active != nil, !self.approachText.isEmpty,
                   UserDefaults.standard.object(forKey: "riskAlerts") as? Bool != false else { return }
-            self.speaker.offer(self.riskText, priority: .urgent)
+            self.speaker.offer(self.approachText, priority: .urgent)
         }
         if listeningForCommand {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: speak)
@@ -990,7 +1021,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
             previous = []
             positions = []
             proximity = ProximityAlert()
-            riskText = ""
+            approachText = ""
             narrationGate = SceneNarrationGate()
             lastFrame = -.infinity
             backend.observe(frame.capturedImage, local: "", captured: captured, target: target, orientation: orientation)
@@ -1001,6 +1032,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         let pose = CameraPose(time: time, position: SIMD3(position.x, position.y, position.z),
                               forward: -SIMD3(zAxis.x, zAxis.y, zAxis.z), tracked: tracked)
         trail?.update(pose)
+        checkCloseObstacle(frame, depth: depth)
         let interval = waitingQuestion != nil ? 0.20 : 0.40
         guard !analyzing, time - lastFrame >= interval else { return }
         lastFrame = time

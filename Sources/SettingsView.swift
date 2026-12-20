@@ -128,14 +128,10 @@ struct SettingsView: View {
                     value: lockSeconds == 0 ? "不自动锁定" : "自动 · \(lockSeconds / 60) 分钟", accessory: "chevron.right")
             }
             separator
-            if engine.ranging.supportsDepth {
-                NavigationLink(value: Pane.risk) {
-                    row(Pane.risk.rawValue, icon: "exclamationmark.triangle.fill", tint: TovaStyle.accent,
-                        value: riskAlerts ? riskSensitivity : "已关闭", accessory: "chevron.right")
-                }
-            } else {
-                row(Pane.risk.rawValue, icon: "exclamationmark.triangle.fill", tint: TovaStyle.muted,
-                    value: "需要后置场景深度")
+            NavigationLink(value: Pane.risk) {
+                row(Pane.risk.rawValue, icon: "exclamationmark.triangle.fill", tint: TovaStyle.accent,
+                    value: riskAlerts ? (engine.ranging.supportsDepth ? riskSensitivity : "20 厘米 · 视觉估算") : "已关闭",
+                    accessory: "chevron.right")
             }
             separator
             NavigationLink(value: Pane.steps) {
@@ -259,7 +255,7 @@ struct SettingsView: View {
                 } header: { Text("地图测距") } footer: {
                     Text(engine.ranging.supportsDepth
                          ? "优先使用后置激光雷达。深度不足时，地图会改用视觉估算或只显示方向。"
-                         : "地图根据相机移动和地面位置估算距离，无法确定距离时只显示方向。门距和接近障碍提醒需要后置场景深度。")
+                         : "地图根据相机移动和地面位置估算距离，无法确定距离时只显示方向。门距需要后置场景深度，20 厘米提醒使用视觉估算。")
                 }
                 Section {
                     LabeledContent("摄像头", value: engine.status)
@@ -294,14 +290,17 @@ struct SettingsView: View {
             Form {
                 Section {
                     Toggle("接近障碍提醒", isOn: $riskAlerts)
+                        .onChange(of: riskAlerts) { _, enabled in if !enabled { engine.resetRiskAlerts() } }
                     if riskAlerts {
-                        Picker("提醒灵敏度", selection: $riskSensitivity) {
-                            ForEach(["低", "标准", "高"], id: \.self) { Text($0) }
+                        if engine.ranging.supportsDepth {
+                            Picker("持续接近提醒灵敏度", selection: $riskSensitivity) {
+                                ForEach(["低", "标准", "高"], id: \.self) { Text($0) }
+                            }
                         }
                         Toggle("风险震动提示", isOn: $riskHaptics)
                     }
                 } footer: {
-                    Text("当你接近障碍物，或前方的人和车辆持续靠近时，TOVA 会提醒你。")
+                    Text("估计人或物体距后置镜头不足 20 厘米时，约每 1.2 秒响两声。提示音跟随播报音量，独立于语音播报开关。近距离测量可能失效，视觉估算尤其容易漏报。")
                 }
             }
         case .steps:

@@ -95,10 +95,29 @@ enum MapKind: String, CaseIterable {
     }
 }
 
+enum MapPlacement: String {
+    case measured = "深度测距"
+    case estimated = "位置估算"
+    case directionOnly = "仅知方向"
+
+    init(point: MapPoint?, measured: Bool) {
+        guard point != nil else { self = .directionOnly; return }
+        self = measured ? .measured : .estimated
+    }
+}
+
 struct MapObject {
     let kind: MapKind
     let sight: MapSight
     let point: MapPoint?
+    let placement: MapPlacement
+
+    init(kind: MapKind, sight: MapSight, point: MapPoint?, measured: Bool = false) {
+        self.kind = kind
+        self.sight = sight
+        self.point = point
+        placement = MapPlacement(point: point, measured: measured)
+    }
 }
 
 // Tiny value-type snapshot for asynchronous OCR. Never retain an ARFrame,
@@ -133,8 +152,11 @@ struct TrailLens {
 
     func object(_ kind: MapKind, box: CGRect, depth: Float?, floor: Double?) -> MapObject? {
         guard let view = direction(CGPoint(x: box.midX, y: box.midY)) else { return nil }
-        var point = measuredPoint(view, depth: depth)
-        if point == nil, kind.onGround, let floor, box.minY > 0.025,
+        if let point = measuredPoint(view, depth: depth) {
+            return MapObject(kind: kind, sight: view.sight, point: point, measured: true)
+        }
+        var point: MapPoint?
+        if kind.onGround, let floor, box.minY > 0.025,
                   let feet = direction(CGPoint(x: box.midX, y: box.minY)), feet.slope < -0.10 {
             let t = (floor - height) / feet.slope
             if (0.45...12).contains(t) { point = position + feet.sight.ray * t }

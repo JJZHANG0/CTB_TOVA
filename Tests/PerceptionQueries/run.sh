@@ -27,13 +27,14 @@ PLIST
 for sign in red17 red14 green17 bus ticket; do
   cp "Tests/AttentionDetector/Fixtures/$sign.png" "$app/"
 done
+cp Sources/CloseWarning.wav "$app/"
 xcrun coremlcompiler compile Sources/yolov8n.mlpackage "$app" --platform iOS --deployment-target 17.0
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator swiftc -D DEBUG -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$sdk" \
   -module-cache-path "$scratch/modules" \
   Sources/RearRanging.swift Sources/TrailSurvey.swift Sources/TrailMap.swift Sources/TOVA.swift Sources/Companion.swift Sources/SpatialBackend.swift Sources/FrameFingerprint.swift \
   Sources/DevelopmentPairing.swift Sources/ObjectDetector.swift Sources/AttentionDetector.swift Sources/CameraPreview.swift \
-  Sources/CenterDepth.swift Sources/DepthMap.swift Sources/WalkingProfile.swift Sources/DoorDistance.swift Sources/DepthEstimate.swift Sources/SceneEvidence.swift Sources/Command.swift \
+  Sources/CenterDepth.swift Sources/CloseObstacle.swift Sources/DepthMap.swift Sources/WalkingProfile.swift Sources/DoorDistance.swift Sources/DepthEstimate.swift Sources/SceneEvidence.swift Sources/Command.swift \
   Sources/SpeechOutput.swift Sources/GuideAudio.swift Sources/CloudVoice.swift Tests/PerceptionQueries/Checks.swift \
   Tests/PerceptionQueries/OrientationChecks.swift Tests/PerceptionQueries/AttentionChecks.swift \
   -o "$app/PerceptionChecks"

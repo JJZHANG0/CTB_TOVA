@@ -321,21 +321,33 @@ private final class Service {
         print("Simulator model:", RearRanging.current.modelName)
 
         let measured = lens.object(.person, box: box, depth: 2, floor: -1.5)!
+        precondition(measured.placement == .measured)
         precondition(simd_distance(measured.point!, [0,2]) < 0.001)
         for invalid in [Float.nan, .infinity, 0, 6] {
             let fallback = lens.object(.person, box: box, depth: invalid, floor: -1.5)!
+            precondition(fallback.placement == .estimated)
             precondition(simd_distance(fallback.point!, [0,5]) < 0.001)
         }
         let store = BoardReading(text: "罗森", x: 0.75, shop: true, y: 0.65)
         let storeMap = TrailMap()
         storeMap.record([store], at: storeMap.pose, lens: lens)
         let id = storeMap.pins.first!.id
-        precondition(storeMap.pins.first!.location == nil && storeMap.nextReport() != nil)
+        precondition(storeMap.pins[0].placement == .directionOnly)
+        precondition(storeMap.nextReport() == "右前方有罗森。距离未知。")
+        let moved = TrailLens(transform: lens.transform, intrinsics: intrinsics, size: lens.size,
+                              orientation: .up, position: [1,0])
+        let otherView = BoardReading(text: "罗森", x: 0.5, shop: true, y: 0.65)
+        storeMap.record([otherView], at: TrailPose(point: [1,0]), lens: moved)
+        precondition(storeMap.pins.count == 1 && storeMap.pins[0].placement == .estimated)
+        precondition(storeMap.pins[0].spoken(full: true) == "右前方有罗森。位置为估算。")
+        precondition(storeMap.nextReport() == nil)
         storeMap.record([store], at: storeMap.pose, lens: lens) { center in
             precondition(center == CGPoint(x: 0.75, y: 0.65))
             return 3
         }
         precondition(storeMap.pins.count == 1 && storeMap.pins[0].measured && storeMap.pins[0].id == id)
+        precondition(storeMap.pins[0].placement == .measured)
+        precondition(storeMap.pins[0].spoken(full: true) == "右前方有罗森。已测距。")
         precondition(simd_distance(storeMap.pins[0].location!, [0.75,3]) < 0.001)
         storeMap.record([store], at: storeMap.pose, lens: lens)
         precondition(storeMap.pins[0].measured && storeMap.nextReport() == nil)
@@ -345,6 +357,7 @@ private final class Service {
         precondition(simd_distance(person.point!, [0,5]) < 0.001)
         precondition(lens.object(.person, box: box.offsetBy(dx: 0, dy: -0.2), depth: nil, floor: -1.5)!.point == nil)
         precondition(lens.object(.phone, box: box, depth: nil, floor: -1.5)!.point == nil)
+        precondition(lens.object(.computer, box: box, depth: nil, floor: -1.5)!.placement == .directionOnly)
         let map = TrailMap()
         for i in 0..<4100 {
             map.update(CameraPose(time: Double(i), position: SIMD3(Float(i), 0, 0), forward: [0,0,-1], tracked: true))

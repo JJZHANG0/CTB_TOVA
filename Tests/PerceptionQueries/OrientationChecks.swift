@@ -1,4 +1,5 @@
 import ARKit
+import AVFoundation
 import CoreImage
 import UIKit
 
@@ -150,6 +151,7 @@ import UIKit
         memset(CVPixelBufferGetBaseAddress(confidence)!, 0, CVPixelBufferGetBytesPerRow(confidence) * 40)
         CVPixelBufferUnlockBaseAddress(confidence, [])
         precondition(DepthEstimate.sample(depth, confidence: confidence, at: upperLeftVision, radius: 0.025) == nil)
+        checkCloseWarning(depth, confidence)
         precondition(RearCameraProjection.orientation(interface: .landscapeRight, cameraUp: SIMD2(0,-1), previous: nil) == .down)
         precondition(RearCameraProjection.orientation(interface: .unknown, cameraUp: SIMD2(0,0.1), previous: .down) == .down)
         // During AR relocalization the physical camera still supplies capture
@@ -167,5 +169,48 @@ import UIKit
         let diagonal = RearCameraProjection.rotations(interface: .landscapeRight, cameraUp: nil, previous: .up,
                                                      captureDegrees: 46, previewDegrees: 0)
         precondition(diagonal.capture == .up)
+    }
+
+    private static func checkCloseWarning(_ depth: CVPixelBuffer, _ confidence: CVPixelBuffer) {
+        let intrinsics = simd_float3x3(columns: ([40,0,0], [0,40,0], [20,20,1]))
+        let size = CGSize(width: 40, height: 40)
+        func patch(_ meters: Float, score: ARConfidenceLevel = .medium, radius: Int = 1) -> Bool {
+            CVPixelBufferLockBaseAddress(depth, [])
+            CVPixelBufferLockBaseAddress(confidence, [])
+            let values = CVPixelBufferGetBaseAddress(depth)!.assumingMemoryBound(to: Float.self)
+            let scores = CVPixelBufferGetBaseAddress(confidence)!.assumingMemoryBound(to: UInt8.self)
+            for y in (19-radius)...(19+radius) {
+                for x in (19-radius)...(19+radius) {
+                    values[y * CVPixelBufferGetBytesPerRow(depth) / 4 + x] = meters
+                    scores[y * CVPixelBufferGetBytesPerRow(confidence) + x] = UInt8(score.rawValue)
+                }
+            }
+            CVPixelBufferUnlockBaseAddress(confidence, [])
+            CVPixelBufferUnlockBaseAddress(depth, [])
+            return CloseObstacle.nearSurface(depth, confidence: confidence, intrinsics: intrinsics, image: size)
+        }
+        precondition(!patch(0.19, radius: 0) && !patch(0.19, score: .low))
+        precondition(patch(0.19) && !patch(0.20) && !patch(0.21))
+        precondition(!patch(.nan) && !patch(0))
+        func cluster(_ z: Float, x: Float = 0) -> Bool {
+            let points = [-0.003, 0, 0.003].map { SIMD3<Float>(x, Float($0), z) }
+            return CloseObstacle.nearFeatures(points, worldToCamera: matrix_identity_float4x4,
+                                              intrinsics: intrinsics, image: size)
+        }
+        precondition(cluster(-0.19) && !cluster(-0.20) && !cluster(0.15))
+        precondition(!cluster(-0.1, x: 0.12) && !cluster(-0.19, x: 0.08))
+        var warning = CloseWarning()
+        precondition(!warning.update(near: true, time: 0))
+        precondition(warning.update(near: true, time: 0.1))
+        for step in 2...12 { precondition(!warning.update(near: true, time: Double(step) / 10)) }
+        precondition(warning.update(near: true, time: 1.3))
+        precondition(!warning.update(near: false, time: 1.4) && !warning.active)
+        precondition(!warning.update(near: true, time: 1.5))
+        precondition(!warning.update(near: true, time: 1.6))
+        precondition(!warning.update(near: true, time: 3.0) && !warning.active)
+        precondition(warning.update(near: true, time: 3.1))
+        let sound = try! AVAudioPlayer(contentsOf: Bundle.main.url(forResource: "CloseWarning", withExtension: "wav")!)
+        precondition(abs(sound.duration - 0.21) < 0.01 && sound.numberOfLoops == 0)
+        print("Close warning passed: depth, 13 mini visual estimates, 20 cm boundary, cadence and tone.")
     }
 }

@@ -75,7 +75,7 @@ struct TrailView: View {
             } else {
                 Text("开启语音播报后会自动读出标牌和店招，点图钉可重听。").font(.subheadline)
             }
-            Text("位置为估计，虚线只表示方向。空白处不代表可通行。暂停、结束或退到后台即清空。")
+            Text("实心表示深度测距，虚线边框表示估算，虚线连线只表示方向。空白处不代表可通行。暂停、结束或退到后台即清空。")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .onChange(of: map.fix == nil) { _, unavailable in
@@ -106,9 +106,12 @@ struct TrailView: View {
     private func row(_ pin: TrailPin) -> some View {
         Button { read(pin) } label: {
             HStack(spacing: 12) {
-                TrailGlyph(kind: pin.reading.shop ? .shop : .sign).accessibilityHidden(true)
+                TrailGlyph(kind: pin.reading.shop ? .shop : .sign, placement: pin.placement).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(pin.time, style: .time).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Text(pin.time, style: .time)
+                        Text(pin.placement.rawValue).fontWeight(.semibold)
+                    }.font(.caption).foregroundStyle(.secondary)
                     Text(map.selected == pin.id ? pin.message : pin.summary).font(.subheadline.weight(.medium)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
@@ -238,11 +241,11 @@ struct TrailDrawing: View {
                     background(&ctx, plot, markers, objects)
                 }.accessibilityHidden(true)
                 ForEach(columns.indices, id: \.self) { i in
-                    TrailGlyph(kind: .column).position(plot.point(columns[i].center))
+                    TrailGlyph(kind: .column, placement: .estimated).position(plot.point(columns[i].center))
                 }
                 ForEach(objects.indices, id: \.self) { i in
                     let item = objects[i]
-                    TrailGlyph(kind: item.kind, size: overview ? 18 : 22)
+                    TrailGlyph(kind: item.kind, size: overview ? 18 : 22, placement: item.placement)
                         .position(item.point.map(plot.point) ?? plot.bearing(item.sight, length: overview ? 30 : 54))
                 }
                 ForEach(markers) { marker in
@@ -253,10 +256,10 @@ struct TrailDrawing: View {
                             .accessibilityHidden(true).allowsHitTesting(false).position(label)
                     }
                     Button { read(pin) } label: {
-                        TrailGlyph(kind: pin.reading.shop ? .shop : .sign, size: 27)
-                            .overlay(Circle().stroke(navy, lineWidth: map.selected == pin.id ? 2 : 0))
+                        TrailGlyph(kind: pin.reading.shop ? .shop : .sign, size: 27, placement: pin.placement)
+                            .overlay(Circle().stroke(navy, lineWidth: map.selected == pin.id ? 2 : 0).padding(-3))
                             .frame(width: 44, height: 44).contentShape(Circle())
-                    }.accessibilityLabel("重读，" + pin.message).position(marker.point)
+                    }.accessibilityLabel("重读，" + pin.placement.rawValue + "，" + pin.message).position(marker.point)
                 }
                 TrailArrow().rotationEffect(.radians(map.pose.angle + plot.rotation))
                     .position(me).accessibilityLabel("我的位置，" + heading).allowsHitTesting(false)
