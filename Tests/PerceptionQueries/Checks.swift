@@ -1,4 +1,6 @@
 import UIKit
+import CoreLocation
+import simd
 
 // Only the remote transport is simulated. The production fixture camera feeds
 // this synthetic cup to Vision, the bundled object detector, and SpatialBackend.
@@ -246,8 +248,134 @@ private final class Service {
         precondition(engine.waitingForDestination && answers.last == "主人，你想去哪儿？")
         engine.find("卫生间")
         precondition(!engine.waitingForDestination && engine.target == "卫生间")
+        await checkTrailGeometry()
+        let map = engine.trail!
+        // The simulator has no scene depth. A failed request to borrow the
+        // camera must leave the running perception session and its map intact.
+        precondition(!Perception.supportsDepth)
+        engine.openDepth()
+        precondition(!engine.depthActive && engine.depthIssue != nil && engine.running && engine.trail === map)
+        engine.closeDepth()
+        precondition(engine.depthIssue == nil && engine.running && engine.trail === map)
+        let entry = BoardReading(text: "左侧出口", x: 0.21, shop: false)
+        let oldView = map.pose
+        map.record([entry, entry], at: oldView)
+        precondition(map.pins.count == 1 && map.nextReport()?.contains("左前方") == true)
+        precondition(map.nextReport() == nil)
+        map.update(CameraPose(time: 1, position: .zero, forward: SIMD3(0, 0, -1), tracked: true))
+        map.update(CameraPose(time: 2, position: SIMD3(3, 1, -4), forward: SIMD3(1, 0, 0), tracked: true))
+        precondition(map.path.count == 2 && map.pose.point == SIMD2(3, 4))
+        precondition(abs(map.pose.angle - .pi/2) < 0.001)
+        map.record([entry], at: map.pose)
+        precondition(map.pins.count == 2)
+        let location = CLLocation(coordinate: CLLocationCoordinate2D(latitude: 31, longitude: 121), altitude: 0,
+                                  horizontalAccuracy: 5, verticalAccuracy: -1, timestamp: Date())
+        map.updateLocation(location)
+        precondition(map.fix === location)
         engine.pause()
+        map.updateLocation(location)
+        map.record([entry], at: oldView)
+        precondition(engine.trail == nil && map.fix == nil && map.northOffset == nil && map.pins.isEmpty && map.path.isEmpty && map.nextReport() == nil)
+        engine.resumeGuidedPerception()
+        precondition(engine.trail != nil && engine.trail !== map && engine.trail!.pins.isEmpty && engine.trail?.fix == nil)
+        print("Temporary trail lifecycle, directions, deduplication and late callback checks passed.")
         precondition(ended == 1 && !engine.waitingForDestination)
         print("Guided opening, cloud refinement, destination clarification, grounded directions and conversation callbacks passed.")
+    }
+
+    @MainActor static func checkTrailGeometry() async {
+        for label in ["自行车", "摩托车", "电瓶车", "电动自行车", "电动摩托车"] {
+            let kind = MapKind.byName[label]!
+            precondition(kind.style.name == "非机动车" && kind.style.symbol == "bicycle" && kind.onGround)
+        }
+        for label in ["汽车", "卡车", "公交车", "燃油车", "电动汽车", "新能源汽车"] {
+            let kind = MapKind.byName[label]!
+            precondition(kind.style.name == "机动车" && kind.style.symbol == "car.fill" && kind.onGround)
+        }
+        let computer = MapKind.byName["笔记本电脑"]!
+        precondition(computer.style.name == "电脑" && computer.style.symbol == "laptopcomputer" && !computer.onGround)
+        precondition(MapKind.byName["电视"] == nil && MapKind.byName["人"] == .person)
+        print("Vehicle groups, computer icon and map labels passed.")
+        let wall = SurfaceLine(a: [-2,4], b: [2,4], bottom: -1.5, top: 1)
+        precondition(!wall.columnLike && SurfaceLine(a: [1,4], b: [1.5,4], bottom: -1.5, top: 1).columnLike)
+        let straight = MapSight(origin: .zero, angle: 0)
+        precondition(wall.intersection(from: .zero, along: straight.ray, elevation: 0, height: 0) == 4)
+        precondition(wall.intersection(from: .zero, along: straight.ray, elevation: 1, height: 0) == nil)
+        precondition(straight.crossing(MapSight(origin: [2,0], angle: 0)) == nil)
+        let second = MapSight(origin: [2,0], angle: -atan(0.5))
+        precondition(simd_distance(straight.crossing(second)!, [0,4]) < 0.001)
+        let intrinsics = simd_float3x3(columns: ([400,0,0], [0,400,0], [200,200,1]))
+        let lens = TrailLens(transform: matrix_identity_float4x4, intrinsics: intrinsics,
+                             size: CGSize(width: 400, height: 400), orientation: .up, position: .zero)
+        let box = CGRect(x: 0.4, y: 0.2, width: 0.2, height: 0.55)
+        let mini = RearRanging(identifier: "iPhone14,4", supportsDepth: false, supportsDoorMesh: false)
+        precondition(mini.modelName.hasPrefix("iPhone 13 mini"))
+        precondition(mini.mode(running: true, receivingDepth: false) == "视觉估算")
+        let plus = RearRanging(identifier: "iPhone15,5", supportsDepth: false, supportsDoorMesh: false)
+        precondition(plus.modelName.hasPrefix("iPhone 15 Plus"))
+        let next = RearRanging(identifier: "iPhone99,1", supportsDepth: true, supportsDoorMesh: false)
+        precondition(next.modelName.hasPrefix("iPhone99,1"))
+        precondition(next.mode(running: true, receivingDepth: true).contains("LiDAR"))
+        precondition(next.mode(running: true, receivingDepth: false).contains("视觉估算"))
+        precondition(!RearRanging.current.supportsDepth)
+        print("Simulator model:", RearRanging.current.modelName)
+
+        let measured = lens.object(.person, box: box, depth: 2, floor: -1.5)!
+        precondition(simd_distance(measured.point!, [0,2]) < 0.001)
+        for invalid in [Float.nan, .infinity, 0, 6] {
+            let fallback = lens.object(.person, box: box, depth: invalid, floor: -1.5)!
+            precondition(simd_distance(fallback.point!, [0,5]) < 0.001)
+        }
+        let store = BoardReading(text: "罗森", x: 0.75, shop: true, y: 0.65)
+        let storeMap = TrailMap()
+        storeMap.record([store], at: storeMap.pose, lens: lens)
+        let id = storeMap.pins.first!.id
+        precondition(storeMap.pins.first!.location == nil && storeMap.nextReport() != nil)
+        storeMap.record([store], at: storeMap.pose, lens: lens) { center in
+            precondition(center == CGPoint(x: 0.75, y: 0.65))
+            return 3
+        }
+        precondition(storeMap.pins.count == 1 && storeMap.pins[0].measured && storeMap.pins[0].id == id)
+        precondition(simd_distance(storeMap.pins[0].location!, [0.75,3]) < 0.001)
+        storeMap.record([store], at: storeMap.pose, lens: lens)
+        precondition(storeMap.pins[0].measured && storeMap.nextReport() == nil)
+        storeMap.end()
+        print("Depth priority, outlier fallback and sign upgrade without duplicate speech passed.")
+        let person = lens.object(.person, box: box, depth: nil, floor: -1.5)!
+        precondition(simd_distance(person.point!, [0,5]) < 0.001)
+        precondition(lens.object(.person, box: box.offsetBy(dx: 0, dy: -0.2), depth: nil, floor: -1.5)!.point == nil)
+        precondition(lens.object(.phone, box: box, depth: nil, floor: -1.5)!.point == nil)
+        let map = TrailMap()
+        for i in 0..<4100 {
+            map.update(CameraPose(time: Double(i), position: SIMD3(Float(i), 0, 0), forward: [0,0,-1], tracked: true))
+            precondition(map.path.count <= 2048)
+        }
+        for i in 0..<260 {
+            map.record([BoardReading(text: "出口"+String(i), x: 0.5, shop: false)], at: map.pose)
+        }
+        precondition(map.pins.count == 256 && map.path.first == .zero)
+        func fix(age: TimeInterval, accuracy: Double = 5) -> CLLocation {
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: 31, longitude: 121), altitude: 0,
+                       horizontalAccuracy: accuracy, verticalAccuracy: -1, timestamp: Date().addingTimeInterval(-age))
+        }
+        for invalid in [fix(age: 11), fix(age: -30), fix(age: 0, accuracy: -1), fix(age: 0, accuracy: .infinity)] {
+            map.updateLocation(invalid)
+            precondition(map.fix == nil)
+        }
+        let cached = fix(age: 9.8)
+        map.updateLocation(cached)
+        map.updateLocation(fix(age: 9.95))
+        precondition(map.fix === cached)
+        map.show(Array(repeating: person, count: 30), age: 1.4)
+        precondition(map.objects.count == 24)
+        await wait("cached GPS and object expiry", seconds: 2) { map.fix == nil && map.objects.isEmpty }
+        precondition(map.locationStatus.contains("相对轨迹") && map.pins.count == 256 && !map.path.isEmpty)
+        map.show([person], age: 1.51)
+        precondition(map.objects.isEmpty)
+        map.show([person], age: 0)
+        map.end()
+        map.show([person], age: 0)
+        precondition(map.objects.isEmpty && map.survey.surfaces.isEmpty && map.path.isEmpty && map.pins.isEmpty)
+        print("Trail geometry, cropped feet, capacity, expiry and teardown passed.")
     }
 }

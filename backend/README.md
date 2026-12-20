@@ -20,13 +20,23 @@ cp -n .env.example .env
 .venv/bin/uvicorn app:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
-`http://127.0.0.1:8765` 仅供本机调试。通过 App 的「连接空间服务」导入文件时，模拟器和真机都需要可达且证书受信任的 HTTPS 地址。局域网 Debug 配对见下文。使用流式语音识别时，反向代理还需支持 WebSocket。此后端面向单设备开发。
+`http://127.0.0.1:8765` 仅供本机调试。通过 App 的「设置 → 空间服务与隐私」导入文件时，模拟器和真机都需要可达且证书受信任的 HTTPS 地址。局域网 Debug 配对见下文。使用流式语音识别时，反向代理还需支持 WebSocket。此后端面向单设备开发。
 
 模型问答与流式朗读默认通过 HTTPS 直连服务商，保持证书校验，避免 Mac 切换 Wi-Fi 和手机热点时继承不可用的系统代理。若部署环境要求使用代理，请在后端的 `.env` 中设置 `TOVA_USE_SYSTEM_PROXY=1`，然后重启后端。此项不会修改系统网络设置。
 
+### 已配对的 Mac 开发机
+
+后端使用项目的 `.venv` 和 `.env`。在已配对的 Mac 上双击 `start_phone.command` 即可启动或更新当前登录会话的 HTTPS 服务。默认绑定 en0 的局域网 IPv4 和 8766 端口。切换接口可从此目录运行 `./start_phone.command en1`。Mac 需要保持唤醒，iPhone 需要允许 TOVA 使用本地网络，且两台设备在可互访的网络上。USB 安装不等于网络互通。
+
+脚本把运行副本、配置副本、专用证书及配对文件放在当前用户的 `~/Library/Application Support/TOVA/SpatialService/` 下，目录权限为 0700。不要分发该目录或 `.env`。服务不会设置开机自启。停止服务可运行 `launchctl remove com.tova.spatial.local`。首次使用时，按下文的 Debug 配对步骤向手机导入该目录的 `pairing.json`，无需再次启动临时服务。证书有效期 30 天。证书过期、主机名或设备令牌改变时，先停止服务，把该目录移到仅自己可访问的备份位置，再运行脚本并导入新配对文件。
+
+更换模型密钥时只在 Mac 上修改 `.env` 的 `ARK_API_KEY`，保留 `TOVA_CLIENT_TOKEN`，再运行 `start_phone.command` 更新运行副本。新密钥验证成功后到服务商控制台撤销旧密钥。手机不需要接触模型密钥。
+
+在「设置 → 空间服务与隐私」点「检查连接」，仅请求状态接口。首次成功连接会为尚未设置的在线功能打开开关，重连保留已关闭的选项。开启「在线空间理解」后，相机关键画面会经 Mac 发往模型服务。语音流和云端朗读各需额外配置，未开通时请关闭对应开关。在线聊天可使用本机朗读。
+
 ### 同一局域网的 Debug 真机配对
 
-Mac 与 iPhone 接入同一 Wi-Fi。在 Mac 的 backend 目录执行以下命令。把 `en0` 替换为实际连接 Wi-Fi 的接口。工作目录和 Python 环境放在本机临时目录，方便后台服务读取 iCloud 工程的运行副本。
+Mac 与 iPhone 接入同一 Wi-Fi。已用 `start_phone.command` 启动服务时，直接跳到下面的文件导入步骤。若要改用临时目录部署，在 Mac 的 backend 目录执行以下命令。把 `en0` 替换为实际连接 Wi-Fi 的接口。工作目录和 Python 环境放在本机临时目录，方便后台服务读取 iCloud 工程的运行副本。
 
 ```sh
 lan_ip="$(ipconfig getifaddr en0)"
@@ -43,7 +53,7 @@ launchctl submit -l "$label" -o "$pair_dir/backend.log" -e "$pair_dir/backend.lo
   "$runtime_dir/bin/python" "$pair_dir/serve_phone.py" --interface en0 --port 8766
 ```
 
-通过已配对的 Xcode 开发连接，将 `$pair_dir/pairing.json` 复制为 Debug App 数据容器中的 `Library/Caches/TOVAPairing.json`，再启动 App。启动时会把令牌导入 Keychain，并在 `Library/Caches/TOVAConnectionCheck.txt` 写下从手机发起的连接结果。配对 JSON 包含设备令牌、局域网服务地址和公钥证书。私钥及方舟密钥留在 Mac。配对目录权限为 0700，配对文件为 0600，专用证书有效期 30 天。Mac 需保持唤醒并连接该局域网。
+**导入配对文件**　通过已配对的 Xcode 开发连接，将服务目录中的 `pairing.json`（临时部署时为 `$pair_dir/pairing.json`）复制为 Debug App 数据容器中的 `Library/Caches/TOVAPairing.json`，再启动 App。手机读取后会移除这份临时文件，使用候选证书请求认证状态接口。只有证书、设备令牌和视觉配置检查成功后，才会保存新证书与地址并把令牌写入 Keychain。失败时保留原连接，排除问题后需重新导入文件。连接结果写入 `Library/Caches/TOVAConnectionCheck.txt`。检查不会调用模型或上传画面。配对 JSON 包含设备令牌、局域网服务地址和公钥证书。私钥及方舟密钥留在 Mac。配对目录权限为 0700，配对文件为 0600，专用证书有效期 30 天。Mac 需保持唤醒并连接该局域网。
 
 配对采用 Mac 的 Bonjour 主机名（例如 `TOVA-Mac.local`）。开发服务每五秒检查指定网卡，跟随 DHCP 地址变化重新监听。两台设备需位于能相互访问、可解析 Bonjour 名称的同一局域网。此前使用数字 IP 配对的设备需重新导入一次主机名配对。
 
@@ -51,7 +61,7 @@ launchctl submit -l "$label" -o "$pair_dir/backend.log" -e "$pair_dir/backend.lo
 
 ## 验证视觉问答
 
-对于具有系统信任 HTTPS 证书的服务，在手机设置中的「连接空间服务」选取一个含 `url` 和 `token` 两个字符串字段的 JSON 文件，再打开「在线空间理解」。`token` 使用 TOVA 设备令牌。开发局域网自签名服务采用上面的 Xcode 配对流程。启动空间感知。将镜头对准桌面，问“帮我找杯子”。转动镜头，再问“它现在在哪边？”。一次提问发起一次视觉推理，豆包同时收到新画面和同一会话的近期语义记录。回答应以当前镜头的新证据为准。
+对于具有系统信任 HTTPS 证书的服务，在「设置 → 空间服务与隐私」点「连接并启用在线服务」，选取含 `url` 和 `token` 两个字符串字段的 JSON 文件。验证通过后确认「在线空间理解」已开启。`token` 使用 TOVA 设备令牌。开发局域网自签名服务采用上面的 Xcode 配对流程。启动空间感知。将镜头对准桌面，问“帮我找杯子”。转动镜头，再问“它现在在哪边？”。一次提问发起一次视觉推理，豆包同时收到新画面和同一会话的近期语义记录。回答应以当前镜头的新证据为准。
 
 认证后的 `GET /api/v1/status` 返回 `service` 和 `vision_configured`。后者表示后端读取到了方舟密钥，有效性和模型权限由实际图片请求验证。配置缺失返回 503；上游拒绝授权、模型参数错误或返回无效结果时返回 502；上游限流或会话用量达到上限时返回 429；模型超时返回 504。若方舟返回 `ModelNotOpen`，请在当前密钥所属账户开通所选视觉模型服务后重试。
 

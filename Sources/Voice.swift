@@ -15,6 +15,10 @@ private final class VoiceInput {
     private var duration: Double = 0
     private var bridging = false
     private var pause = SpeechPause()
+    private var shortCall = EnglishWake.Endpoint()
+    private let matchQueue = DispatchQueue(label: "tova.wake.english", qos: .userInitiated)
+    private var matching = false
+    var onEnglishWake: ((SFSpeechAudioBufferRecognitionRequest) -> Void)?
     private var ending = false
 
     func beginBridge(last seconds: TimeInterval = 1.15) {
@@ -32,6 +36,7 @@ private final class VoiceInput {
         defer { lock.unlock() }
         if self.request !== request {
             pause = SpeechPause()
+            shortCall = EnglishWake.Endpoint()
             ending = false
         }
         self.request = request
@@ -68,6 +73,30 @@ private final class VoiceInput {
                 duration -= Double(block.frameLength) / block.format.sampleRate
             }
         }
+        // Reuse the microphone bridge. FFT and template comparison stay off
+        // the audio thread and at most one short clip can be in flight.
+        if let local, online == nil,
+           let window = shortCall.update(active: active, duration: elapsed), !matching {
+            var remaining = window
+            var start = recent.endIndex
+            while start > 0 && remaining > 0 {
+                start -= 1
+                remaining -= Double(recent[start].frameLength) / recent[start].format.sampleRate
+            }
+            let clip = Array(recent[start...])
+            matching = true
+            matchQueue.async { [weak self, weak local] in
+                guard let self else { return }
+                let accepted = EnglishWake.match(clip)?.accepted == true
+                self.lock.lock()
+                self.matching = false
+                let current = local != nil && local === self.request
+                self.lock.unlock()
+                if accepted, current, let local {
+                    DispatchQueue.main.async { [weak self] in self?.onEnglishWake?(local) }
+                }
+            }
+        }
         local?.append(buffer)
         lock.unlock()
         online?.append(buffer)
@@ -90,7 +119,7 @@ final class Voice: ObservableObject {
         return tapped && audio.isRunning && localRequest != nil && recognizer?.isAvailable == true
         #endif
     }
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
+    private lazy var recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
     private let guide = GuideAudio()
     #if TOVA_VOICE_TEST
     // The simulator regression runner replaces only permission dialogs and
@@ -98,6 +127,9 @@ final class Voice: ObservableObject {
     private(set) var simulatedInput: ((String, Bool) -> Void)?
     private(set) var simulatedTimedInput: ((String, Bool, Range<TimeInterval>) -> Void)?
     var acknowledgementPlaying: Bool { guidePlaying }
+    func simulateEnglishCall(_ audio: [AVAudioPCMBuffer]) {
+        if EnglishWake.match(audio)?.accepted == true { acceptEnglishWake() }
+    }
     #endif
     @Published private(set) var commandWindow = false
     var onWake: (() -> Void)?
@@ -139,6 +171,11 @@ final class Voice: ObservableObject {
         launchUntil = .distantPast
         followUpUntil = Date().addingTimeInterval(followUpDuration)
         answerPlaybackPending = speaking || Date() < accessibilityEchoUntil
+    }
+
+    func endPerception() {
+        endConversation()
+        playbackInRequest.removeAll()
     }
 
     func endConversation() {
@@ -186,6 +223,10 @@ final class Voice: ObservableObject {
 
     init(followUpDuration: TimeInterval = 25) {
         self.followUpDuration = followUpDuration
+        inputRoute.onEnglishWake = { [weak self] request in
+            guard let self, self.localRequest === request else { return }
+            self.acceptEnglishWake()
+        }
         let center = NotificationCenter.default
         let session = AVAudioSession.sharedInstance()
         audioObservers.append(center.addObserver(forName: UIAccessibility.announcementDidFinishNotification, object: nil, queue: .main) { [weak self] note in
@@ -356,13 +397,17 @@ final class Voice: ObservableObject {
         task = nil
     }
 
-    private func resetUtterance() {
-        interruptedOutputForRequest = false
-        interruptedPlayback.removeAll()
+    private func cancelPendingCommand() {
         pending?.cancel()
         pending = nil
         pendingWords = nil
         pendingFrontQuery = false
+    }
+
+    private func resetUtterance() {
+        interruptedOutputForRequest = false
+        interruptedPlayback.removeAll()
+        cancelPendingCommand()
         playbackInRequest.removeAll()
         #if TOVA_VOICE_TEST
         simulatedInput = nil
@@ -429,6 +474,18 @@ final class Voice: ObservableObject {
             }
         }
         #endif
+    }
+
+    private func acceptEnglishWake() {
+        guard enabled, authorized, standbyEnabled, !commandWindow, !oneShot,
+              !interrupted, !guidePlaying, pending == nil,
+              !playbackEvidence().contains(where: Command.containsWakeExample) else { return }
+        #if DEBUG
+        DevelopmentPairing.recordVoiceEvent("english-wake-verified")
+        #endif
+        // A wake-only clip never contains or authorizes a command. Start a
+        // fresh request so its late Mandarin hypothesis cannot wake twice.
+        acknowledgeWake(final: true)
     }
 
     private func acknowledgeWake(final: Bool, localOnly: Bool = false) {
@@ -637,13 +694,21 @@ final class Voice: ObservableObject {
                 if action == .privacySummary { return suffix }
                 if Command.followUp(suffix) != nil { return suffix }
                 switch Command.conversationalFollowUp(suffix) {
-                case .find, .start, .resume, .pause, .stop, .narration, .help, .level: return suffix
+                case .find, .start, .resume, .pause, .stop, .narration, .help, .level, .replayBoard, .depth, .readDepth: return suffix
                 default: break
                 }
             }
             return text
         }
         var heard = Command.preferredTranscript(cleaned, playback: playback)
+        if !oneShot, !commandWindow,
+           Command.needsWakeAudio(cleaned.first ?? "") || Command.needsWakeAudio(heard ?? "") {
+            // The new hypothesis supersedes a pending Mandarin command. Do
+            // not let its timer fire while waiting for an acoustic decision.
+            cancelPendingCommand()
+            if final { scheduleCleanStandby(after: 0.35) }
+            return
+        }
         var laterCall = false
         if let addressAudio, let heard, Command.wakeWords.contains(Command.normalize(heard)) || Command(heard) != nil {
             if let lastAddressAudio {
@@ -658,10 +723,7 @@ final class Voice: ObservableObject {
         if laterCall || (repeatedCalls > max(1, addressCountInRequest) && heard != nil) {
             acknowledgedPartial = nil
             interruptedOutputForRequest = false
-            pending?.cancel()
-            pending = nil
-            pendingWords = nil
-            pendingFrontQuery = false
+            cancelPendingCommand()
             addressCountInRequest = repeatedCalls
         }
         if let text = heard {
@@ -727,10 +789,7 @@ final class Voice: ObservableObject {
         if !final, pendingFrontQuery, !words.isEmpty, Command(heard ?? "") == nil,
            !["不要", "不是", "别", "不问", "取消", "算了", "不需要", "没说", "停止"].contains(where: words.contains),
            Command.followUp(heard ?? "") == nil { return }
-        pending?.cancel()
-        pending = nil
-        pendingWords = nil
-        pendingFrontQuery = false
+        cancelPendingCommand()
         guard let heard else {
             if final { restartRecognition() }
             else if !speaking { scheduleCleanStandby(after: 1.4) }
@@ -938,6 +997,7 @@ final class Voice: ObservableObject {
                 let conditioner = SpeechConditioner(format: format)
                 let chunk = AVAudioFrameCount(format.sampleRate / 20)
                 guard chunk > 0 else { return }
+                inputRoute.route(to: request, cloud: nil)
                 DevelopmentPairing.recordVoiceEvent("fixture-stream-start")
                 while file.framePosition < file.length {
                     try Task.checkCancellation()
@@ -945,7 +1005,8 @@ final class Voice: ObservableObject {
                           let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk) else { return }
                     try file.read(into: buffer, frameCount: chunk)
                     guard buffer.frameLength > 0 else { break }
-                    request.append(conditioner.process(buffer))
+                    let conditioned = conditioner.process(buffer)
+                    _ = inputRoute.append(conditioned, active: conditioner.voiceActivity)
                     try await Task.sleep(nanoseconds: UInt64(1_000_000_000 * Double(buffer.frameLength) / format.sampleRate))
                 }
                 guard token == generation, !Task.isCancelled else { return }

@@ -6,9 +6,19 @@ private final class UnavailableService: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         precondition(request.url?.path == "/api/v1/status" && request.httpMethod == "GET" && request.httpBody == nil)
-        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        precondition(request.timeoutInterval == 10 && request.cachePolicy == .reloadIgnoringLocalCacheData)
+        let endpoint = request.url!
+        let payload: String
+        switch endpoint.host {
+        case "unconfigured.invalid": payload = #"{"service":"tova","vision_configured":false}"#
+        case "different.invalid": payload = #"{"service":"other","vision_configured":true}"#
+        case "redirected.invalid": payload = #"{"service":"tova","vision_configured":true}"#
+        default: preconditionFailure("Unexpected probe")
+        }
+        let finalURL = endpoint.host == "redirected.invalid" ? URL(string: "https://other.invalid/api/v1/status")! : endpoint
+        let response = HTTPURLResponse(url: finalURL, statusCode: 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(#"{"vision_configured":false}"#.utf8))
+        client?.urlProtocol(self, didLoad: Data(payload.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
@@ -128,16 +138,18 @@ private final class Run {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [UnavailableService.self]
         let probe = URLSession(configuration: configuration)
-        let candidate = Data(#"{"url":"https://example.invalid","token":"test-only"}"#.utf8)
-        do {
-            try await BackendAccess.connect(using: candidate, verificationSession: probe)
-            preconditionFailure("An unavailable service replaced the current connection.")
-        } catch {
-            precondition(error.localizedDescription == "空间服务暂时不可用。")
+        for name in ["unconfigured", "different", "redirected"] {
+            let candidate = try! JSONEncoder().encode(["url": "https://\(name).invalid", "token": "test-only"])
+            do {
+                try await BackendAccess.connect(using: candidate, verificationSession: probe)
+                preconditionFailure("An invalid service replaced the current connection.")
+            } catch {
+                precondition(error.localizedDescription == "空间服务暂时不可用。")
+            }
+            precondition(before == keys.map { defaults.string(forKey: $0) })
         }
         probe.invalidateAndCancel()
-        precondition(before == keys.map { defaults.string(forKey: $0) })
-        print("Rejected service preserved connection and preferences.")
+        print("Unconfigured, unrelated and redirected services rejected without changing preferences.")
         let old = defaults.object(forKey: "cloudVision")
         defaults.set(true, forKey: "cloudVision")
         defer { defaults.set(old, forKey: "cloudVision") }

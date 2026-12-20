@@ -7,6 +7,24 @@ import Vision
     }
 
     static func main() throws {
+        let trailBoards = BoardReading.extract([line("罗森"), line("卫生间 →", x: 0.58), line("罗森")])
+        precondition(trailBoards.count == 2 && trailBoards[0].shop && !trailBoards[1].shop)
+        precondition(trailBoards[1].spoken.contains("向右") && trailBoards[1].x > 0.64)
+        let poster = BoardReading.extract([line("通知"), line("周一闭馆", y: 0.55)])
+        precondition(poster.first?.text.contains("周一闭馆") == true)
+        precondition(BoardReading.extract([line("1234"), line("超市", score: 0.3), line("出口设计方案")]).isEmpty)
+        let exitA = line("A 出口", x: 0.06), exitB = line("B 出口", x: 0.49)
+        let right = AttentionLine(text: "→", box: CGRect(x: 0.42, y: 0.66, width: 0.05, height: 0.065), confidence: 0.95)
+        let clear = BoardReading.extract([exitA, right])
+        precondition(clear.count == 1 && clear[0].x < 0.36 && clear[0].spoken.contains("向右"))
+        for ambiguous in [[exitA, right, exitB], [exitB, right, exitA]] {
+            let readings = BoardReading.extract(ambiguous)
+            precondition(readings.count == 2 && !readings.contains(where: { $0.spoken.contains("向右") }))
+        }
+        let inline = BoardReading.extract([line("A 出口 ←", x: 0.06), right])
+        precondition(inline.first?.spoken.contains("向左") == true && inline.first?.spoken.contains("向右") == false)
+        let notice = BoardReading.extract([line("公告"), line("扫码领优惠", y: 0.56), line("周一闭馆", y: 0.47)])
+        precondition(notice.first?.text == "公告，周一闭馆")
         let bus = AttentionSigns.read([line("公交站牌"), line("52 路", y: 0.53)])
         precondition(bus.transit == "52 路" && bus.place == .bus && !bus.signal)
         let metro = AttentionSigns.read([line("地铁站：静安寺"), line("2号线 →", y: 0.54)])

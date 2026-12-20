@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import Network
 import Security
 import Speech
 import AVFoundation
@@ -132,16 +133,27 @@ enum DevelopmentPairing {
 
     static func importIfPresent() {
         let input = cache.appendingPathComponent("TOVAPairing.json")
-        guard let data = try? Data(contentsOf: input) else { checkDynamicSpeech(); return }
+        guard let file = try? FileHandle(forReadingFrom: input) else { checkDynamicSpeech(); return }
+        defer { try? file.close() }
+        let result = cache.appendingPathComponent("TOVAConnectionCheck.txt")
+        // Consume the one-time transfer even when its contents are invalid.
         try? FileManager.default.removeItem(at: input)
-        guard let pair = try? JSONDecoder().decode(Pair.self, from: data), let url = URL(string: pair.url),
-              SecCertificateCreateWithData(nil, pair.certificate as CFData) != nil else { return }
+        guard let data = try? file.read(upToCount: 32_769), data.count <= 32_768,
+              let pair = try? JSONDecoder().decode(Pair.self, from: data), let url = URL(string: pair.url),
+              SecCertificateCreateWithData(nil, pair.certificate as CFData) != nil else {
+            try? Data("配对文件无效，请重新导入。".utf8).write(to: result, options: .atomic)
+            return
+        }
 
+        try? Data("正在检查空间服务。".utf8).write(to: result, options: .atomic)
         // Keep the candidate pin isolated until the authenticated status check succeeds.
         Task { @MainActor in
             let trust = DevelopmentServerTrust(candidate: (url, pair.certificate))
             let probe = URLSession(configuration: .ephemeral, delegate: trust, delegateQueue: nil)
             defer { probe.invalidateAndCancel() }
+            let wifi = NWPathMonitor(requiredInterfaceType: .wifi)
+            wifi.start(queue: DispatchQueue(label: "tova.pairing.wifi"))
+            defer { wifi.cancel() }
             let outcome: String
             do {
                 try await BackendAccess.connect(using: data, verificationSession: probe)
@@ -152,9 +164,10 @@ enum DevelopmentPairing {
                 outcome = "iPhone 已连接空间服务。"
                 checkDynamicSpeech()
             } catch {
-                outcome = "配对后连接检查：" + error.localizedDescription
+                let link = wifi.currentPath.status == .satisfied ? "Wi-Fi 可用。" : "Wi-Fi 暂不可用。"
+                let reason = (error as? URLError).map { "网络错误（\($0.errorCode)）。" } ?? error.localizedDescription
+                outcome = "配对检查失败。" + reason + link
             }
-            let result = cache.appendingPathComponent("TOVAConnectionCheck.txt")
             try? Data(outcome.utf8).write(to: result, options: .atomic)
         }
     }
@@ -205,6 +218,14 @@ final class DevelopmentServerTrust: NSObject, URLSessionTaskDelegate {
 
     init(candidate: (URL, Data)? = nil) {
         self.candidate = candidate
+    }
+
+    // The candidate certificate pins exactly one endpoint. Do not follow a
+    // redirect during its authenticated probe, even to another trusted host.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(candidate == nil ? request : nil)
     }
 
     // AsyncBytes has a task-specific delegate; both entry points enforce the same pinned TLS policy.

@@ -149,11 +149,19 @@ enum BackendAccess {
         try await send(request(path, method: method, body: body))
     }
 
+    static func checkVision() async throws {
+        try await verify(request("status", method: "GET"), using: session)
+    }
+
     private static func verify(_ request: URLRequest, using verificationSession: URLSession) async throws {
-        struct Status: Decodable { let vision_configured: Bool }
-        let (data, response) = try await verificationSession.data(for: request)
+        struct Status: Decodable { let service: String; let vision_configured: Bool }
+        var probe = request
+        probe.timeoutInterval = 10
+        probe.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await verificationSession.data(for: probe)
         try validate(response)
-        guard let status = try? JSONDecoder().decode(Status.self, from: data), status.vision_configured else {
+        guard response.url == probe.url, let status = try? JSONDecoder().decode(Status.self, from: data),
+              status.service == "tova", status.vision_configured else {
             throw VisionServiceError.message("空间服务暂时不可用。")
         }
     }

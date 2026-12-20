@@ -1,6 +1,5 @@
 import SwiftUI
 import AVFoundation
-import ARKit
 
 struct SettingsView: View {
     @ObservedObject var engine: Perception
@@ -10,6 +9,7 @@ struct SettingsView: View {
     let showConnection: () -> Void
     let replayHelp: () -> Void
 
+    @AppStorage("touchLockSeconds") private var lockSeconds = 60
     @AppStorage("record") private var record = true
     @AppStorage("speech") private var speech = true
     @AppStorage("rate") private var rate = 0.5
@@ -26,6 +26,8 @@ struct SettingsView: View {
         case playback = "语速与音量"
         case perception = "描述与画面"
         case risk = "接近障碍提醒"
+        case lock = "感知防误触"
+        case legend = "地图标识速查"
         case steps = "步数估算"
         case help = "语音用法"
     }
@@ -90,7 +92,7 @@ struct SettingsView: View {
                 row("语音待命", icon: "ear", tint: TovaStyle.teal)
             }
             .accessibilityLabel("语音待命")
-            .accessibilityHint("开启后说托瓦即可唤醒。关闭后仍可点按说出问题。")
+            .accessibilityHint("开启后说托瓦或单独说英文 TOVA 即可唤醒。关闭后仍可点按提问。")
             separator
             Toggle(isOn: $speech) {
                 row("语音播报", icon: "speaker.wave.2.fill", tint: TovaStyle.teal)
@@ -117,14 +119,23 @@ struct SettingsView: View {
                     value: "\(engine.mode) · \(engine.level)", accessory: "chevron.right")
             }
             separator
-            if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
+            NavigationLink(value: Pane.legend) {
+                row(Pane.legend.rawValue, icon: "map", tint: TovaStyle.accent, accessory: "chevron.right")
+            }
+            separator
+            NavigationLink(value: Pane.lock) {
+                row(Pane.lock.rawValue, icon: "lock.shield", tint: TovaStyle.accent,
+                    value: lockSeconds == 0 ? "不自动锁定" : "自动 · \(lockSeconds / 60) 分钟", accessory: "chevron.right")
+            }
+            separator
+            if engine.ranging.supportsDepth {
                 NavigationLink(value: Pane.risk) {
                     row(Pane.risk.rawValue, icon: "exclamationmark.triangle.fill", tint: TovaStyle.accent,
                         value: riskAlerts ? riskSensitivity : "已关闭", accessory: "chevron.right")
                 }
             } else {
                 row(Pane.risk.rawValue, icon: "exclamationmark.triangle.fill", tint: TovaStyle.muted,
-                    value: "此设备无法测距")
+                    value: "需要后置场景深度")
             }
             separator
             NavigationLink(value: Pane.steps) {
@@ -243,6 +254,14 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    LabeledContent("设备型号", value: engine.ranging.modelName)
+                    LabeledContent("后置测距", value: engine.ranging.mode(running: engine.running, receivingDepth: engine.receivingDepth))
+                } header: { Text("地图测距") } footer: {
+                    Text(engine.ranging.supportsDepth
+                         ? "优先使用后置激光雷达。深度不足时，地图会改用视觉估算或只显示方向。"
+                         : "地图根据相机移动和地面位置估算距离，无法确定距离时只显示方向。门距和接近障碍提醒需要后置场景深度。")
+                }
+                Section {
                     LabeledContent("摄像头", value: engine.status)
                     Picker("预览方向", selection: $previewCorrection) {
                         ForEach(CameraPreviewCorrection.allCases, id: \.self) { option in
@@ -251,6 +270,24 @@ struct SettingsView: View {
                     }
                 } header: { Text("摄像头预览") } footer: {
                     Text("预览方向只影响屏幕上的画面，不改变识别和测距方向。")
+                }
+            }
+        case .legend:
+            ScrollView { TrailLegend().frame(maxWidth: 700) }
+        case .lock:
+            Form {
+                Section {
+                    Picker("自动锁定界面", selection: $lockSeconds) {
+                        Text("不自动锁定").tag(0)
+                        Text("1 分钟").tag(60)
+                        Text("2 分钟").tag(120)
+                    }.pickerStyle(.inline)
+                } footer: {
+                    Text("感知时停留在空间首页，到时会锁定应用内触控。长按解锁按钮两秒，或在语音待命时说“托瓦，解除防误触”。解锁后重新计时。")
+                }
+                Section("手动锁定") {
+                    Text("语音待命就绪后，也可以按住空间页的防误触卡片 3 秒。手动锁定时说“托瓦，解锁”恢复触控。")
+                    Text("回到手机主屏幕可解除两种锁定，同时结束感知并清空临时地图。")
                 }
             }
         case .risk:
@@ -296,15 +333,18 @@ private struct VoiceInstructions: View {
                 }.disabled(!speech)
             }
             Section("唤醒与打断") {
-                Text("前台待命时，叫「托瓦」「头瓦」「偷娃」或「偷王」可以打断播报。听到「诶，我在」后说出指令，也可以连着说。答复结束后 25 秒内可以直接追问。")
+                Text("前台待命时，叫「托瓦」「头瓦」「偷娃」或「偷王」可以打断播报。中文叫名可以连着说指令。也可以单独说英文 TOVA，听到「诶，我在」再提问。答复结束后 25 秒内可以直接追问。")
                 Text("聆听时会自动减弱低频噪声。周围嘈杂时，可在「系统麦克风模式」中选择「语音突显」。")
             }
             Section("可以这样说") {
-                ForEach(["前面有什么？", "帮我找手机", "开启空间感知", "安静一点", "你能做什么？", "听听隐私政策"], id: \.self) {
+                ForEach(["前面有什么？", "帮我找手机", "开启空间感知", "重读路牌", "安静一点", "你能做什么？", "听听隐私政策"], id: \.self) {
                     Text("「\($0)」")
                 }
             }
-            Section("锁屏防误触") {
+            Section("自动防误触") {
+                Text("在「设置」的「感知防误触」中选择自动锁定时间。自动锁定后可长按解锁按钮两秒，或在语音待命时说「托瓦，解锁」。使用旁白时，轻点两下解锁按钮即可。")
+            }
+            Section("手动防误触") {
                 Text("语音待命就绪后，按住整张防误触卡片。按下时短震，此后每秒短震一次，共三次。满 3 秒时长震确认。提前松手即可取消。使用旁白时，轻点两下开始倒计时，再次轻点两下可取消。")
                 Text("锁定后画面调暗，触控暂停。相机画面与识别信息继续更新，仍可用语音操作。")
                 Text("叫我后说「解锁」就能恢复触控。如果语音无响应，回到手机主屏幕再打开 TOVA，空间感知需要重新开启。")

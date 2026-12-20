@@ -1,6 +1,5 @@
 import SwiftUI
 import AVFoundation
-import ARKit
 import Speech
 import UniformTypeIdentifiers
 
@@ -16,11 +15,15 @@ private enum Page: Hashable { case space, depth, records, settings }
         if BackendAccess.isConfigured { BackendAccess.initializeOnlinePreferences() }
     }
 
-    var body: some Scene { WindowGroup { LaunchView().tint(navy) } }
+    var body: some Scene { WindowGroup { LaunchView().tint(navy).preferredColorScheme(.light) } }
 }
 
-// Keep the microphone, welcome audio and permission prompts out of the questionnaire.
+// Ask for preferences before activating the microphone or requesting permissions.
 private struct LaunchView: View {
+    @AppStorage("finishedTrailWelcome") private var finishedWelcome = false
+    @AppStorage("touchLockSeconds") private var lockSeconds = 60
+    @AppStorage("automaticVoice") private var automaticVoice = true
+    @AppStorage("defaultLevel") private var defaultLevel = "标准"
     @AppStorage(StepLength.completedKey) private var finished = false
     @State private var returning = StepLength.hasPriorSetup(.standard)
         || AVAudioApplication.shared.recordPermission != .undetermined
@@ -35,14 +38,22 @@ private struct LaunchView: View {
 
     private var runningDiagnostic: Bool {
         #if DEBUG
-        return ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--check-") }
+        return DevelopmentPairing.isolatesVoiceInput || DevelopmentPairing.checksLiveRoute
+            || ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--check-") }
         #else
         return false
         #endif
     }
 
     var body: some View {
-        if !previewSetup && (finished || returning || runningDiagnostic) {
+        if !previewSetup && !runningDiagnostic && !finishedWelcome {
+            WelcomeQuestions {
+                automaticVoice = $0
+                defaultLevel = $1
+                lockSeconds = $2
+                finishedWelcome = true
+            }
+        } else if !previewSetup && (finished || returning || runningDiagnostic) {
             Workspace().onAppear {
                 if returning && !finished && !runningDiagnostic { finished = true }
             }
@@ -61,6 +72,8 @@ struct Workspace: View {
     @StateObject private var engine = Perception()
     @StateObject private var voice = Voice()
     @StateObject private var touchGuard = TouchGuard()
+    @AppStorage("touchLockSeconds") private var lockSeconds = 60
+    @State private var spaceVisible = false
     @State private var enteredForeground = false
     @State private var requestingVoiceAfterPrompt = false
     @State private var welcomeWhenListening = false
@@ -112,14 +125,50 @@ struct Workspace: View {
         .tint(TovaStyle.accent)
     }
 
-    var body: some View {
+    private struct LockTimer: Equatable {
+        let session: UUID
+        let seconds: Int
+    }
+
+    // Navigation, a modal sheet or a manual lock cancels the previous countdown.
+    private var lockTimer: LockTimer? {
+        guard phase == .active, tab == .space, spaceVisible, engine.running,
+              !showingConnection, !showingWearGuide, !touchGuard.locked,
+              let session = engine.trail?.id, [60, 120].contains(lockSeconds) else { return nil }
+        return LockTimer(session: session, seconds: lockSeconds)
+    }
+
+    private var guardedTabs: some View {
         tabs
-        .background(TouchGuardShield(locked: touchGuard.locked, risk: engine.riskText))
+            .allowsHitTesting(!touchGuard.locked)
+            .accessibilityHidden(touchGuard.locked)
+            .background(TouchGuardShield(locked: touchGuard.manual, risk: engine.riskText))
+            .overlay {
+                if case .timed = touchGuard.mode {
+                    TouchShield(voiceActive: voice.standbyEnabled, risk: engine.riskText, unlock: releaseTouchGuard)
+                }
+            }
+            .task(id: lockTimer) {
+                guard let timer = lockTimer else { return }
+                do { try await Task.sleep(for: .seconds(timer.seconds)) } catch { return }
+                guard !Task.isCancelled, timer == lockTimer else { return }
+                touchGuard.lockForSession(timer.session)
+                if !UIAccessibility.isVoiceOverRunning {
+                    engine.speaker.readLocal("已开启防误触，长按解锁按钮两秒可解除。", requested: false)
+                }
+            }
+            .onChange(of: engine.trail?.id) { _, session in
+                if case let .timed(previous) = touchGuard.mode, previous != session { touchGuard.unlock() }
+            }
+    }
+
+    var body: some View {
+        guardedTabs
         .preferredColorScheme(.light)
         .onChange(of: voice.standbyEnabled) { _, enabled in
-            if !enabled { releaseTouchGuard() }
+            if !enabled && touchGuard.manual { releaseTouchGuard() }
         }
-        .task(id: touchGuard.locked) { await monitorLockedVoice() }
+        .task(id: touchGuard.manual) { await monitorLockedVoice() }
         #if DEBUG
         .onChange(of: guardReadiness, initial: true) { _, readiness in
             if let readiness { DevelopmentPairing.recordGuardReadiness(readiness) }
@@ -134,6 +183,7 @@ struct Workspace: View {
             history = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
         }
         .onChange(of: tab) { _, current in
+            if current != .space, case .timed = touchGuard.mode { touchGuard.unlock() }
             if current != .depth { engine.closeDepth() }
             else if engine.running { engine.openDepth() }
         }
@@ -170,7 +220,7 @@ struct Workspace: View {
                 }
             }
             #endif
-            engine.onSessionEnd = { [weak voice = self.voice] in voice?.endConversation() }
+            engine.onSessionEnd = { [weak voice = self.voice] in voice?.endPerception() }
             engine.presentAccessibleAnswer = { [weak voice = self.voice] text in
                 guard SpeechOutput.shouldUseVoiceOver(for: text) else { return false }
                 voice?.expectAccessibilitySpeech(text)
@@ -322,7 +372,7 @@ struct Workspace: View {
         // Not all hardware route or recognizer changes publish UI updates.
         // Allow brief microphone restarts without exposing the controls.
         var missingSince: ContinuousClock.Instant?
-        while touchGuard.locked {
+        while touchGuard.manual {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
             if voice.readyForTouchGuard {
                 missingSince = nil
@@ -346,6 +396,7 @@ struct Workspace: View {
     private func run(_ command: Command) {
         switch command {
         case .unlockTouch: releaseTouchGuard()
+        case .replayBoard: engine.readPin(engine.trail?.pins.last)
         case .help: engine.say(SpeechPrompt.help)
         case .privacySummary:
             let summary = SpeechPrompt.privacySummary
@@ -390,6 +441,8 @@ struct Workspace: View {
                   sendsKeyframes: cloudVision, homeFocus: $homeTitleFocused,
                   settings: { tab = .settings }, wearGuide: { showingWearGuide = true },
                   enableStandby: { setStandby(true) }, lockTouches: lockTouches, run: run)
+        .onAppear { spaceVisible = true }
+        .onDisappear { spaceVisible = false }
         .accessibilityAction(.magicTap) {
             guard !touchGuard.locked, phase == .active, tab == .space, !showingConnection, !showingWearGuide else { return }
             voice.listenOnce()
@@ -542,6 +595,11 @@ private struct ConnectionSettings: View {
         Form {
             Section {
                 LabeledContent("服务连接", value: configured ? "已设置" : "尚未设置")
+                if configured {
+                    Button("检查连接", systemImage: "network", action: checkConnection)
+                        .disabled(connecting)
+                        .accessibilityHint("仅检查服务状态，不发送画面或语音。")
+                }
                 Button(connecting ? "正在连接…" : configured ? "更换服务连接" : "连接并启用在线服务") {
                     selectingFile = true
                 }.disabled(connecting)
@@ -586,6 +644,22 @@ private struct ConnectionSettings: View {
         if UIAccessibility.isVoiceOverRunning {
             prepareAnnouncement(message)
             UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    private func checkConnection() {
+        connecting = true
+        status = "正在检查空间服务…"
+        connectionTask = Task { @MainActor in
+            defer { connecting = false }
+            do {
+                try await BackendAccess.checkVision()
+                guard !Task.isCancelled else { return }
+                report("空间服务已连接，视觉模型已配置。")
+            } catch {
+                guard !Task.isCancelled else { return }
+                report(error.localizedDescription + " 请检查本地网络权限和 Wi-Fi。")
+            }
         }
     }
 

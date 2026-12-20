@@ -8,6 +8,10 @@ trap 'rm -rf "$scratch"' EXIT
 app="$scratch/WakeTest.app"
 mkdir "$app"
 cd "$project"
+cp Sources/EnglishWake.bin "$app/"
+for word in Tova Towa; do
+  say -v Samantha -r 185 -o "$app/$word.wav" --data-format=LEI16@16000 "$word"
+done
 cp -R Sources/Prompts "$app/Prompts"
 cat > "$app/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -22,7 +26,7 @@ arch=$(uname -m)
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator swiftc -D TOVA_VOICE_TEST \
   -target "$arch-apple-ios17.0-simulator" -sdk "$sdk" \
-  Sources/Voice.swift Sources/SpeechConditioner.swift Sources/WakeLanguageModel.swift Sources/Command.swift Sources/GuideAudio.swift \
+  Sources/Voice.swift Sources/EnglishWake.swift Sources/SpeechConditioner.swift Sources/WakeLanguageModel.swift Sources/Command.swift Sources/GuideAudio.swift \
   Sources/SpeechOutput.swift Sources/CloudVoice.swift Sources/CloudListening.swift \
   Sources/GuardHaptics.swift Sources/TouchGuard.swift Sources/VisualStyle.swift \
   Sources/SpatialBackend.swift Sources/FrameFingerprint.swift Tests/VoicePlayback/main.swift \

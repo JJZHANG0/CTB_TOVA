@@ -2,18 +2,31 @@ import SwiftUI
 
 @MainActor
 final class TouchGuard: ObservableObject {
-    @Published private(set) var locked = false
+    enum Mode: Equatable {
+        case manual
+        case timed(UUID)
+    }
+
+    @Published private(set) var mode: Mode?
+    var locked: Bool { mode != nil }
+    var manual: Bool { mode == .manual }
     let haptics = GuardHaptics()
 
     func lock() {
         guard !locked else { return }
-        locked = true
+        mode = .manual
         haptics.confirm()
+    }
+
+    // A timed shield must always offer a touch escape, even without a microphone.
+    func lockForSession(_ session: UUID) {
+        guard !locked else { return }
+        mode = .timed(session)
     }
 
     func unlock() {
         haptics.cancelAll()
-        locked = false
+        mode = nil
     }
 }
 

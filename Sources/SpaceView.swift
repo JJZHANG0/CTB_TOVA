@@ -16,7 +16,7 @@ struct SpaceView: View {
     @AppStorage("previewCorrection") private var correction: CameraPreviewCorrection = .automatic
     @AppStorage("speech") private var speech = true
     @AppStorage("volume") private var volume = 1.0
-    @AppStorage("cloudVision") private var online = false
+    @State private var configured = false
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.openURL) private var openURL
     private var canHear: Bool { speech && volume > 0 }
@@ -69,6 +69,9 @@ struct SpaceView: View {
                     if !engine.answerText.isEmpty { answer }
                     if engine.running {
                         liveControls
+                        if let map = engine.trail {
+                            TrailView(map: map) { engine.readPin($0) }.id(map.id)
+                        }
                         touchGuardCard
                     }
                     if engine.running || engine.paused {
@@ -84,6 +87,7 @@ struct SpaceView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        .onAppear { configured = BackendAccess.isConfigured }
         .background(TovaStyle.canvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .foregroundStyle(navy)
@@ -147,7 +151,7 @@ struct SpaceView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if !wide && !type.isAccessibilitySize && permissionIssue == nil {
                         Text(voice.canContinue || voice.commandWindow ? "不用再叫名字，直接问就好。" :
-                                voice.standbyEnabled ? "随时打断我，直接提问。" : "在设置里开启语音待命。")
+                                voice.standbyEnabled ? "也可以单独说英文 TOVA，听到应声后提问。" : "在设置里开启语音待命。")
                             .font(.subheadline).foregroundStyle(Color.white.opacity(0.87))
                     }
                 }
@@ -201,7 +205,7 @@ struct SpaceView: View {
             }
             Text(engine.paused ? "恢复后继续查看镜头前的环境。" : "查看前方的物品、方位和距离，留意环境变化。")
                 .font(.body).foregroundStyle(TovaStyle.muted).fixedSize(horizontal: false, vertical: true)
-            if sendsKeyframes { privacyNotice }
+            if configured || sendsKeyframes { onlineControl }
             Button { run(engine.paused ? .resume : .start) } label: {
                 Label(engine.paused ? "恢复感知" : "开始感知", systemImage: "play.fill")
             }.buttonStyle(PrimaryAction())
@@ -218,9 +222,14 @@ struct SpaceView: View {
         Text(engine.paused ? "已暂停" : engine.status)
             .font(.subheadline.weight(.medium)).foregroundStyle(TovaStyle.muted)
     }
-    private var privacyNotice: some View {
-        Label("在线理解会发送关键画面，可说「托瓦，关闭在线空间理解」。", systemImage: "lock.shield")
-            .font(.subheadline).foregroundStyle(TovaStyle.muted)
+    private var onlineControl: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("在线空间理解", isOn: Binding(get: { sendsKeyframes }, set: { run(.cloudVision($0)) }))
+                .frame(minHeight: 44).tint(TovaStyle.teal)
+            Label(sendsKeyframes ? "会发送关键画面。可说「托瓦，关闭在线空间理解」。" : "开启后将向空间服务发送关键画面。",
+                  systemImage: "lock.shield")
+                .font(.subheadline).foregroundStyle(TovaStyle.muted)
+        }
     }
 
     private var preview: some View {
@@ -261,8 +270,8 @@ struct SpaceView: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(TovaStyle.muted)
                 Text(engine.observation)
             }
-            if online { Text(engine.cloudStatus).font(.subheadline).foregroundStyle(TovaStyle.muted) }
-            if sendsKeyframes { privacyNotice }
+            if sendsKeyframes { Text(engine.cloudStatus).font(.subheadline).foregroundStyle(TovaStyle.muted) }
+            if configured || sendsKeyframes { onlineControl }
         }.tovaPanel()
     }
 
