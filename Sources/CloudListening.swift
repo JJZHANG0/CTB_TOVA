@@ -44,7 +44,7 @@ final class CloudListening {
                 try Task.checkCancellation()
                 var request = try BackendAccess.request("sessions/"+sid+"/voice",method:"GET")
                 guard var parts=URLComponents(url:request.url!,resolvingAgainstBaseURL:false) else { throw URLError(.badURL) }
-                parts.scheme = parts.scheme == "https" ? "wss" : "ws"
+                parts.scheme = parts.scheme?.lowercased() == "https" ? "wss" : "ws"
                 request.url = parts.url
                 let socket=BackendAccess.session.webSocketTask(with:request)
                 socket.resume()

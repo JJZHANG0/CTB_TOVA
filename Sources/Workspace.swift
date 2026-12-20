@@ -4,33 +4,7 @@ import ARKit
 import Speech
 import UniformTypeIdentifiers
 
-let navy = Color(red: 23/255, green: 39/255, blue: 68/255)
-struct PrimaryAction: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.headline).frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(.white).background(navy, in: RoundedRectangle(cornerRadius: 14))
-            .opacity(configuration.isPressed ? 0.82 : 1)
-    }
-}
-
-struct Entry: Codable, Identifiable {
-    let id: UUID
-    let time: Date
-    let scene: String
-    let message: String
-
-    // Preserve saved records, including the spatial part of an older mixed description.
-    var displayMessage: String {
-        let diagnostics = ["设备令牌", "后端", "视觉配置", "正在查看提问时的画面", "已启用视觉服务", "镜头中央表面", "镜头中央可能有近距离表面"]
-        func isDiagnostic(_ text: String) -> Bool {
-            text.hasSuffix("已回答") || diagnostics.contains(where: text.contains)
-        }
-        guard !isDiagnostic(scene) else { return "" }
-        return message.components(separatedBy: "。")
-            .filter { !$0.isEmpty && !isDiagnostic($0) }
-            .joined(separator: "。")
-    }
-}
+private enum Page: Hashable { case space, depth, records, settings }
 
 @main struct TOVAApp: App {
     init() {
@@ -39,30 +13,66 @@ struct Entry: Codable, Identifiable {
         DevelopmentPairing.importIfPresent()
         DevelopmentPairing.checkWakeFixture()
         #endif
+        if BackendAccess.isConfigured { BackendAccess.initializeOnlinePreferences() }
     }
 
-    var body: some Scene { WindowGroup { Workspace().tint(navy).preferredColorScheme(.light) } }
+    var body: some Scene { WindowGroup { LaunchView().tint(navy) } }
+}
+
+// Keep the microphone, welcome audio and permission prompts out of the questionnaire.
+private struct LaunchView: View {
+    @AppStorage(StepLength.completedKey) private var finished = false
+    @State private var returning = StepLength.hasPriorSetup(.standard)
+        || AVAudioApplication.shared.recordPermission != .undetermined
+        || SFSpeechRecognizer.authorizationStatus() != .notDetermined
+
+    // A one-launch preview for testing upgrades without erasing any existing preferences.
+    #if DEBUG
+    @State private var previewSetup = ProcessInfo.processInfo.arguments.contains("--show-walking-setup")
+    #else
+    private let previewSetup = false
+    #endif
+
+    private var runningDiagnostic: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--check-") }
+        #else
+        return false
+        #endif
+    }
+
+    var body: some View {
+        if !previewSetup && (finished || returning || runningDiagnostic) {
+            Workspace().onAppear {
+                if returning && !finished && !runningDiagnostic { finished = true }
+            }
+        } else {
+            WalkingSetupView {
+                finished = true
+                #if DEBUG
+                previewSetup = false
+                #endif
+            }.preferredColorScheme(.light)
+        }
+    }
 }
 
 struct Workspace: View {
     @StateObject private var engine = Perception()
     @StateObject private var voice = Voice()
+    @StateObject private var touchGuard = TouchGuard()
     @State private var enteredForeground = false
     @State private var requestingVoiceAfterPrompt = false
     @State private var welcomeWhenListening = false
-    @State private var announcedPairedStart = false
     @State private var showingWearGuide = false
     @AppStorage("record") private var record = true
-    @AppStorage("previewCorrection") private var previewCorrection: CameraPreviewCorrection = .automatic
     @AppStorage("entries") private var entries = Data()
     @AppStorage("automaticVoice") private var automaticVoice = true
     @AppStorage("speech") private var speech = true
-    @AppStorage("rate") private var rate = 0.5
     @AppStorage("volume") private var volume = 1.0
     @AppStorage("defaultLevel") private var defaultLevel = "标准"
     @Environment(\.scenePhase) private var phase
-    @Environment(\.dynamicTypeSize) private var dynamicType
-    @State private var tab = 0
+    @State private var tab = Page.space
     @AppStorage("cloudSpeech") private var cloudSpeech = false
     @AppStorage("cloudChat") private var cloudChat = false
     @AppStorage("cloudVision") private var cloudVision = false
@@ -70,29 +80,64 @@ struct Workspace: View {
     @AppStorage("heardLocalWelcome") private var heardLocalWelcome = false
     @AppStorage("welcomedServiceAddress") private var welcomedServiceAddress = ""
     @AccessibilityFocusState private var homeTitleFocused: Bool
-    @AppStorage("riskAlerts") private var riskAlerts = true
-    @AppStorage("riskSensitivity") private var riskSensitivity = "标准"
-    @AppStorage("riskHaptics") private var riskHaptics = false
-    @AppStorage("stepLengthMeters") private var stepLengthMeters: Double?
     @State private var showingConnection = false
     @State private var unavailableVoicePermission: String?
-    @Environment(\.openURL) private var openURL
-    let levels = ["简洁","标准","详细"]
-    var history: [Entry] { (try? JSONDecoder().decode([Entry].self, from: entries)) ?? [] }
+    // Decode the archive only when it changes, not on every live camera or voice update.
+    @State private var history: [Entry] = []
     func save(_ list: [Entry]) { if let data = try? JSONEncoder().encode(list) { entries = data } }
     func answer(_ question: String) {
         engine.ask(question)
     }
     private var keepDisplayAwake: Bool {
-        phase == .active && (voice.standbyEnabled || engine.running)
+        phase == .active && (voice.standbyEnabled || engine.running || engine.depthActive)
+    }
+
+    private var tabs: some View {
+        TabView(selection: Binding(get: { tab }, set: { if !touchGuard.locked { tab = $0 } })) {
+            NavigationStack { spatial }
+                .tabItem { Label("空间", systemImage: "viewfinder") }.tag(Page.space)
+            NavigationStack { DepthView(engine: engine) }
+                .tabItem { Label("深度", systemImage: "square.3.layers.3d") }.tag(Page.depth)
+            NavigationStack {
+                RecordsView(entries: history, recording: record) { removed in
+                    save(history.filter { !removed.contains($0.id) })
+                }
+            }.tabItem { Label("记录", systemImage: "clock") }.tag(Page.records)
+            NavigationStack {
+                SettingsView(engine: engine, voice: voice, setStandby: setStandby,
+                             showWearGuide: { showingWearGuide = true },
+                             showConnection: { showingConnection = true }, replayHelp: { run(.help) })
+            }.tabItem { Label("设置", systemImage: "gearshape") }.tag(Page.settings)
+        }
+        .tint(TovaStyle.accent)
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack { spatial }.tabItem { Label("空间", systemImage: "viewfinder") }.tag(0)
-            NavigationStack { records }.tabItem { Label("记录", systemImage: "clock") }.tag(1)
-            NavigationStack { settings }.tabItem { Label("设置", systemImage: "gearshape") }.tag(2)
-        }.onAppear {
+        tabs
+        .background(TouchGuardShield(locked: touchGuard.locked, risk: engine.riskText))
+        .preferredColorScheme(.light)
+        .onChange(of: voice.standbyEnabled) { _, enabled in
+            if !enabled { releaseTouchGuard() }
+        }
+        .task(id: touchGuard.locked) { await monitorLockedVoice() }
+        #if DEBUG
+        .onChange(of: guardReadiness, initial: true) { _, readiness in
+            if let readiness { DevelopmentPairing.recordGuardReadiness(readiness) }
+        }
+        .task {
+            if DepthDiagnostic.requested {
+                await DepthDiagnostic.run(engine) { tab = $0 ? .depth : .space }
+            }
+        }
+        #endif
+        .onChange(of: entries, initial: true) { _, data in
+            history = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
+        }
+        .onChange(of: tab) { _, current in
+            if current != .depth { engine.closeDepth() }
+            else if engine.running { engine.openDepth() }
+        }
+        .onAppear {
             engine.level = defaultLevel
             voice.bind(to: engine.speaker)
             voice.guiding = { [weak engine = self.engine] in engine?.narrating == true && engine?.running == true }
@@ -172,7 +217,7 @@ struct Workspace: View {
                 if DevelopmentPairing.checksSceneFixture, command == .start,
                    ProcessInfo.processInfo.arguments.contains("--check-fixture-screen") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-                        if engine.running, tab == 0, !showingConnection, !showingWearGuide,
+                        if engine.running, tab == .space, !showingConnection, !showingWearGuide,
                            let view = engine.display.view, view.image != nil,
                            let window = view.window, let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
                             let format = UIGraphicsImageRendererFormat()
@@ -215,12 +260,11 @@ struct Workspace: View {
             #endif
         }.onChange(of: engine.observation) { _, value in
             if record && engine.running && engine.updated != nil {
-                save(Array(([Entry(id: UUID(), time: Date(), scene: engine.scene, message: value)] + history).prefix(300)))
+                save(Array(([Entry(id: UUID(), time: Date(), scene: engine.scene, message: value, isSearch: !engine.target.isEmpty)] + history).prefix(300)))
             }
         }.onChange(of: speech) { _, enabled in if !enabled { engine.speaker.stop() } }
         .onChange(of: cloudVision) { _, enabled in
             if !enabled {
-                announcedPairedStart = false
                 engine.resetCloud()
             }
         }
@@ -228,11 +272,12 @@ struct Workspace: View {
         .onChange(of: cloudChat) { _, on in if !on { engine.clearConversation() } }
         .onChange(of: cloudSpeech) { _, on in if !on { voice.cancelCloudInput() } }
         .onChange(of: phase) { _, value in
+            if value != .active { touchGuard.haptics.cancelAll() }
             if value == .background {
+                touchGuard.unlock()
                 enteredForeground = false
                 requestingVoiceAfterPrompt = false
                 welcomeWhenListening = false
-                announcedPairedStart = false
                 voice.stop()
                 engine.stop()
             } else if value == .active { enterHome() }
@@ -244,7 +289,7 @@ struct Workspace: View {
         }
         .sheet(isPresented: $showingConnection) {
             NavigationStack {
-                ConnectionSettings(prepareAnnouncement: voice.expectAccessibilitySpeech) {
+                ConnectionSettings(speaker: engine.speaker, prepareAnnouncement: voice.expectAccessibilitySpeech) {
                     engine.speaker.stop()
                     engine.resetCloud()
                     engine.clearConversation()
@@ -255,14 +300,71 @@ struct Workspace: View {
         }
     }
 
+    #if DEBUG
+    private var guardReadiness: String? {
+        guard ProcessInfo.processInfo.arguments.contains("--check-touch-guard") else { return nil }
+        let permissions = AVAudioApplication.shared.recordPermission == .granted
+            && SFSpeechRecognizer.authorizationStatus() == .authorized
+        return "foreground=\(phase == .active) automaticVoice=\(automaticVoice) permissions=\(permissions) "
+            + "ready=\(voice.readyForTouchGuard) hapticsAllowed=\(AVAudioSession.sharedInstance().allowHapticsAndSystemSoundsDuringRecording)"
+    }
+    #endif
+
+    private func lockTouches() {
+        guard phase == .active, tab == .space, !showingWearGuide, !showingConnection,
+              voice.readyForTouchGuard, !touchGuard.locked else { return }
+        touchGuard.lock()
+        // VoiceOver announces the shield when its focus moves.
+        if !UIAccessibility.isVoiceOverRunning { engine.say(SpeechPrompt.touchLocked) }
+    }
+
+    private func monitorLockedVoice() async {
+        // Not all hardware route or recognizer changes publish UI updates.
+        // Allow brief microphone restarts without exposing the controls.
+        var missingSince: ContinuousClock.Instant?
+        while touchGuard.locked {
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+            if voice.readyForTouchGuard {
+                missingSince = nil
+            } else if let missingSince {
+                if missingSince.duration(to: .now) >= .seconds(5) { releaseTouchGuard() }
+            } else { missingSince = .now }
+        }
+    }
+
+    private func releaseTouchGuard() {
+        guard touchGuard.locked else { return }
+        touchGuard.unlock()
+        guard phase == .active else { return }
+        let text = SpeechPrompt.touchUnlocked
+        if SpeechOutput.shouldUseVoiceOver(for: text) {
+            voice.expectAccessibilitySpeech(text)
+            UIAccessibility.post(notification: .announcement, argument: text)
+        } else { engine.say(text) }
+    }
+
     private func run(_ command: Command) {
         switch command {
+        case .unlockTouch: releaseTouchGuard()
         case .help: engine.say(SpeechPrompt.help)
+        case .privacySummary:
+            let summary = SpeechPrompt.privacySummary
+            if SpeechOutput.shouldUseVoiceOver(for: summary) {
+                voice.expectAccessibilitySpeech(summary)
+                UIAccessibility.post(notification: .announcement, argument: summary)
+            } else { engine.speaker.playPrivacySummary() }
+        case .depth(false):
+            engine.closeDepth()
+            engine.say("深度画面已关闭。")
+        case .depth(true), .readDepth:
+            tab = .depth
+            engine.openDepth(readAloud: true)
         case .start: beginGuidedPerception()
         case .resume: beginGuidedPerception(resuming: true)
         case .cloudVision(let enabled): setCloudVision(enabled)
         case .pause:
             if engine.running { engine.pause() }
+            else if engine.depthActive { engine.closeDepth(); engine.say("深度画面已关闭。"); return }
             engine.say(engine.paused ? "空间感知已暂停" : "空间描述已关闭")
         case .stop: engine.stop(); engine.say("空间描述已关闭")
         case .narration(let enabled):
@@ -273,6 +375,7 @@ struct Workspace: View {
             defaultLevel = level
             engine.say("已切换为" + level + "描述")
         case .exit:
+            touchGuard.unlock()
             automaticVoice = false
             voice.stop()
             engine.clearConversation()
@@ -282,218 +385,15 @@ struct Workspace: View {
         }
     }
 
-    var spatial: some View {
-        GeometryReader { geometry in
-            let portrait = geometry.size.height >= geometry.size.width
-            let wide = !portrait && geometry.size.width >= 640 && !dynamicType.isAccessibilitySize
-            spatialContent(wide: wide, viewport: geometry.size)
-        }
-        .toolbar(.hidden, for: .navigationBar)
+    private var spatial: some View {
+        SpaceView(engine: engine, voice: voice, touchGuard: touchGuard, permissionIssue: unavailableVoicePermission,
+                  sendsKeyframes: cloudVision, homeFocus: $homeTitleFocused,
+                  settings: { tab = .settings }, wearGuide: { showingWearGuide = true },
+                  enableStandby: { setStandby(true) }, lockTouches: lockTouches, run: run)
         .accessibilityAction(.magicTap) {
-            guard phase == .active, tab == 0, !showingConnection, !showingWearGuide else { return }
+            guard !touchGuard.locked, phase == .active, tab == .space, !showingConnection, !showingWearGuide else { return }
             voice.listenOnce()
         }
-    }
-
-    private func spatialContent(wide: Bool, viewport: CGSize) -> some View {
-        let portrait = viewport.height >= viewport.width
-        let compactLive = portrait && engine.running && !dynamicType.isAccessibilitySize
-        let pauseInHeader = engine.running && (wide || compactLive)
-        let columns = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 24))
-        return ScrollView {
-            VStack(alignment: .leading, spacing: wide || compactLive ? 12 : 20) {
-                HStack(spacing: 16) {
-                    if !dynamicType.isAccessibilitySize && !compactLive {
-                        Image("Wordmark").resizable().scaledToFit().frame(width: 85).accessibilityHidden(true)
-                    }
-                    Text("空间助手").font(.title.bold()).accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($homeTitleFocused)
-                    Spacer(minLength: 0)
-                    if pauseInHeader {
-                        Button { engine.pause() } label: {
-                            Label("暂停感知", systemImage: "pause.fill").font(.headline).frame(minHeight: 44)
-                        }.padding(.horizontal, 14)
-                            .background(navy.opacity(0.07), in: Capsule())
-                    }
-                    Button { tab = 2 } label: {
-                        Image(systemName: "gearshape").font(.title3).frame(width: 48, height: 48)
-                    }.accessibilityLabel("打开设置")
-                }
-                if !engine.riskText.isEmpty {
-                    Label(engine.riskText, systemImage: "exclamationmark.triangle.fill")
-                        .font(.headline).accessibilityLabel("风险提醒，" + engine.riskText)
-                }
-                if wide && engine.running {
-                    Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 14) {
-                        GridRow {
-                            voiceControls
-                            preview.gridCellUnsizedAxes(.vertical)
-                        }
-                        GridRow {
-                            answerPanel
-                            cameraPanel(videoAbove: true, viewport: viewport)
-                        }
-                    }
-                } else if compactLive {
-                    liveVoiceStrip
-                    fittedPreview(viewport)
-                    answerPanel
-                    if unavailableVoicePermission != nil { voiceGuidance }
-                    cameraPanel(videoAbove: true, viewport: viewport)
-                } else {
-                    columns {
-                        VStack(alignment: .leading, spacing: 16) {
-                            voiceControls
-                            answerPanel
-                        }.frame(maxWidth: .infinity, alignment: .topLeading).accessibilityElement(children: .contain)
-                        cameraPanel(videoAbove: false, viewport: viewport)
-                    }
-                }
-            }.foregroundStyle(navy).padding(.horizontal, 20).padding(.vertical, wide ? 8 : 16)
-        }
-    }
-
-    private var preview: some View {
-        Color.black.overlay {
-            CameraPreview(display: engine.display, correction: previewCorrection)
-        }.clipShape(RoundedRectangle(cornerRadius: 20))
-            .accessibilityHidden(true)
-    }
-
-    private func fittedPreview(_ viewport: CGSize) -> some View {
-        FittedCameraPreview(display: engine.display, correction: previewCorrection, viewport: viewport)
-    }
-
-    private var answerPanel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !engine.proactiveText.isEmpty {
-                Label("出行提醒", systemImage: "signpost.right.fill")
-                    .font(.headline).accessibilityAddTraits(.isHeader)
-                Text(engine.proactiveText)
-            }
-            if !engine.answerText.isEmpty {
-                Text(engine.answering ? (engine.handlingChat ? "正在回应" : "正在查看") : "最近答复")
-                    .font(.headline).accessibilityAddTraits(.isHeader)
-                Text(engine.answerText)
-                if !engine.answering && (UIAccessibility.isVoiceOverRunning || (speech && volume > 0)) {
-                    Button("重听答复") { engine.ask("重复上一条描述") }.frame(minHeight: 44)
-                }
-            }
-        }.frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    private func cameraPanel(videoAbove: Bool, viewport: CGSize) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            cameraControls(videoAbove: videoAbove, viewport: viewport)
-            Button("听取使用方法") { run(.help) }
-                .frame(minHeight: 44).disabled(!speech || volume == 0)
-        }.frame(maxWidth: .infinity, alignment: .topLeading).accessibilityElement(children: .contain)
-    }
-
-    private var voiceStatus: some View {
-        Label(voice.status == "已关闭" ? "语音待命已关闭" : voice.status,
-              systemImage: voice.commandWindow ? "waveform" : "ear")
-            .font(.headline)
-    }
-
-    @ViewBuilder private var voiceGuidance: some View {
-        if let unavailableVoicePermission {
-            Text(unavailableVoicePermission)
-            Button("打开系统权限设置") {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-            }.underline().frame(minHeight: 44)
-        } else {
-            Text(voice.commandWindow ? "请说出你想知道的事。" :
-                 voice.canContinue ? "可以接着说，不用再叫我。" :
-                 voice.standbyEnabled ? "叫一声「托瓦」，问问周围，或和我聊聊。" : "点按「说出问题」即可提问。")
-                .font(.title3.weight(.medium))
-        }
-    }
-
-    private var liveVoiceStrip: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                voiceStatus.fixedSize()
-                Spacer(minLength: 0)
-                askButton(compact: true).fixedSize(horizontal: true, vertical: false)
-            }
-            VStack(alignment: .leading, spacing: 8) { voiceStatus; askButton() }
-        }
-        .padding(12).foregroundStyle(.white)
-        .background(navy, in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private var voiceControls: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            voiceStatus
-            if dynamicType.isAccessibilitySize { askButton() }
-            voiceGuidance
-            if !dynamicType.isAccessibilitySize { askButton() }
-        }.padding(20)
-            .frame(maxWidth: .infinity, minHeight: engine.running ? 224 : nil, alignment: .center)
-            .foregroundStyle(.white)
-            .background(navy, in: RoundedRectangle(cornerRadius: 20))
-    }
-
-    private func askButton(compact: Bool = false) -> some View {
-        Button { voice.listenOnce() } label: {
-            Label(voice.oneShot ? "取消聆听" : "说出问题", systemImage: voice.oneShot ? "stop.fill" : "mic.fill")
-                .font(.headline).padding(.horizontal, compact ? 12 : 0)
-                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 48 : 56)
-                .foregroundStyle(navy).background(.white, in: RoundedRectangle(cornerRadius: 14))
-        }.buttonStyle(.plain)
-            .accessibilityHint(voice.oneShot ? "停止本次聆听。" : "直接提问，无需说唤醒词。询问周围时会打开摄像头。")
-    }
-
-    private func cameraControls(videoAbove: Bool, viewport: CGSize) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if videoAbove {
-                Label(engine.status, systemImage: "viewfinder").font(.headline)
-            } else {
-                Text("空间感知").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Label(engine.paused ? "已暂停" : engine.status, systemImage: "viewfinder")
-                    .font(.subheadline)
-                Button {
-                    if engine.running { engine.pause() }
-                    else if engine.paused { beginGuidedPerception(resuming: true) }
-                    else { beginGuidedPerception() }
-                } label: {
-                    Label(engine.running ? "暂停感知" : engine.paused ? "恢复感知" : "开始感知",
-                          systemImage: engine.running ? "pause.fill" : "play.fill")
-                        .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
-                        .background(navy.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                }.buttonStyle(.plain)
-            }
-            if announcedPairedStart || cloudVision {
-                Text("在线理解会发送关键画面。可以说「托瓦，关闭在线空间理解」。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            if engine.running {
-                if !videoAbove { fittedPreview(viewport) }
-                Toggle("播报环境变化", isOn: Binding(get: { engine.narrating }, set: engine.setNarration))
-                    .accessibilityHint("开启后会主动留意行人灯、公交站牌、地铁导向和售票处。说安静一点可暂停。")
-                Button("描述一下周围") { engine.ask("描述一下周围") }.frame(minHeight: 44)
-                if !engine.target.isEmpty {
-                    LabeledContent("正在寻找", value: engine.target)
-                    Button("结束寻找") { engine.cancelFind() }.frame(minHeight: 44)
-                }
-                if let time = engine.updated {
-                    Divider()
-                    Text("最近观测").font(.headline).accessibilityAddTraits(.isHeader)
-                    Text(engine.observation)
-                    Text(time.formatted(date: .omitted, time: .standard)).font(.subheadline).foregroundStyle(.secondary)
-                }
-                if cloudVision { Text(engine.cloudStatus).font(.subheadline).foregroundStyle(.secondary) }
-            }
-            if engine.running || engine.paused {
-                Button("结束本次感知") { run(.stop) }.frame(minHeight: 44)
-            }
-        }
-    }
-
-    private var standbyControls: some View {
-        Toggle("语音待命", isOn: Binding(get: { voice.standbyEnabled }, set: setStandby))
-            .accessibilityHint("开启后说托瓦即可唤醒。关闭后仍可点按说出问题。")
     }
 
     private func refreshVoicePermissions() {
@@ -509,19 +409,7 @@ struct Workspace: View {
     }
 
     private var configuredService: Bool {
-        guard let address = UserDefaults.standard.string(forKey: "backendURL") else { return false }
-        return BackendAccess.validBaseURL(address) && BackendAccess.hasToken
-    }
-
-    private var mayEnablePairedVision: Bool {
-        #if DEBUG
-        let defaults = UserDefaults.standard
-        return defaults.bool(forKey: "devServerPaired")
-            && defaults.string(forKey: "devServerURL") == defaults.string(forKey: "backendURL")
-            && configuredService && !ServicePreference.wasSaved("cloudVision")
-        #else
-        return false
-        #endif
+        BackendAccess.isConfigured
     }
 
     private func handleVoiceStatus(_ status: String) {
@@ -557,9 +445,8 @@ struct Workspace: View {
             return
         }
         #endif
-        announcedPairedStart = mayEnablePairedVision
         let address = UserDefaults.standard.string(forKey: "backendURL") ?? ""
-        if (cloudVision || announcedPairedStart) && configuredService && welcomedServiceAddress != address {
+        if cloudVision && configuredService && welcomedServiceAddress != address {
             welcomedServiceAddress = address
             heardLocalWelcome = true
             engine.say(cloudTTS ? SpeechPrompt.pairedWelcome : SpeechPrompt.visualWelcome)
@@ -570,6 +457,9 @@ struct Workspace: View {
     }
 
     private func enterHome() {
+        #if DEBUG
+        if DepthDiagnostic.requested { return }
+        #endif
         guard phase == .active else { return }
         refreshVoicePermissions()
         if requestingVoiceAfterPrompt && !engine.speaker.speaking {
@@ -581,15 +471,6 @@ struct Workspace: View {
             return
         }
         enteredForeground = true
-        if configuredService && !ServicePreference.wasSaved("cloudTTS") { cloudTTS = true }
-        #if DEBUG
-        let defaults = UserDefaults.standard
-        if configuredService && defaults.bool(forKey: "devServerPaired")
-            && defaults.string(forKey: "devServerURL") == defaults.string(forKey: "backendURL")
-            && !ServicePreference.wasSaved("cloudChat") {
-            cloudChat = true
-        }
-        #endif
         guard automaticVoice else { playWelcome(); return }
         if unavailableVoicePermission != nil {
             if speech && volume > 0 { engine.say(SpeechPrompt.permissionDenied) }
@@ -617,7 +498,6 @@ struct Workspace: View {
     }
 
     private func beginGuidedPerception(resuming: Bool = false) {
-        if announcedPairedStart && mayEnablePairedVision { cloudVision = true }
         if resuming { engine.resumeGuidedPerception() }
         else { engine.startGuidedPerception() }
     }
@@ -627,7 +507,6 @@ struct Workspace: View {
             engine.say(SpeechPrompt.setup)
             return
         }
-        announcedPairedStart = false
         cloudVision = enabled
         // Assigning false to an already-off switch must still persist the spoken opt-out.
         UserDefaults.standard.set(enabled, forKey: "cloudVision")
@@ -640,192 +519,57 @@ struct Workspace: View {
         if enabled { voice.start() }
         else { voice.disableStandby(); engine.clearConversation() }
     }
-    var records: some View {
-        let visible = history.filter { !$0.displayMessage.isEmpty }
-        return List {
-            if visible.isEmpty {
-                ContentUnavailableView("还没有感知记录", systemImage: "clock",
-                    description: Text(record ? "开启感知后可在这里回顾观测。" : "已关闭本机记录。"))
-            }
-            ForEach(visible) { entry in
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(entry.time.formatted() + " · " + entry.scene).font(.subheadline)
-                    Text(entry.displayMessage)
-                }.accessibilityElement(children: .combine)
-            }.onDelete { offsets in
-                let removed = Set(offsets.map { visible[$0].id })
-                save(history.filter { !removed.contains($0.id) })
-            }
-        }.navigationTitle("感知记录").toolbar { if !visible.isEmpty { EditButton() } }
-    }
-
-    private var calibratedStepCentimeters: Int? {
-        guard let meters = stepLengthMeters, (0.25...1.30).contains(meters) else { return nil }
-        return Int((meters * 100).rounded())
-    }
-
-    var settings: some View {
-        Form {
-            Section("语音与聆听") {
-                standbyControls
-                Button("系统麦克风模式") { AVCaptureDevice.showSystemUserInterface(.microphoneModes) }
-                    .accessibilityHint("系统支持时，可选择语音突显以减轻环境声。")
-                    .disabled(!voice.enabled)
-                Text("聆听时自动减弱低频噪声。嘈杂时，也可以在麦克风模式中选择“语音突显”。")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Toggle("语音播报", isOn: $speech)
-                VStack(alignment: .leading) {
-                    Text("语速")
-                    Slider(value: $rate, in: 0.35...0.65, step: 0.05).accessibilityLabel("语速")
-                        .accessibilityValue(String(format: "%.1f 倍", rate * 2))
-                }
-                VStack(alignment: .leading) {
-                    Text("播报音量")
-                    Slider(value: $volume, in: 0...1, step: 0.05).accessibilityLabel("播报音量")
-                        .accessibilityValue("\(Int((volume * 100).rounded()))%")
-                }
-                NavigationLink("语音用法") {
-                    VoiceInstructions { run(.help) }
-                }
-            }
-            Section("空间感知") {
-                Picker("描述等级", selection: $engine.level) { ForEach(levels, id: \.self) { Text($0) } }
-                    .onChange(of: engine.level) { _, level in defaultLevel = level }
-                Picker("场景模式", selection: $engine.mode) { ForEach(["自动识别", "室内", "室外"], id: \.self) { Text($0) } }
-                if ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth) {
-                    Toggle("接近障碍提醒", isOn: $riskAlerts)
-                    if riskAlerts {
-                        Text("前进时接近障碍物，或前方人车持续靠近时提醒。").font(.subheadline)
-                        Picker("提醒灵敏度", selection: $riskSensitivity) {
-                            ForEach(["低", "标准", "高"], id: \.self) { Text($0) }
-                        }
-                        Toggle("风险震动提示", isOn: $riskHaptics)
-                    }
-                } else {
-                    LabeledContent("接近障碍提醒", value: "此设备无法测距")
-                }
-                Picker("预览方向", selection: $previewCorrection) {
-                    ForEach(CameraPreviewCorrection.allCases, id: \.self) { option in
-                        Text(option.title).tag(option)
-                    }
-                }.accessibilityHint("只调整屏幕上的视频，不改变识别和测距方向。")
-                LabeledContent("摄像头", value: engine.status)
-                Button("胸前佩戴说明") { showingWearGuide = true }
-            }
-            Section {
-                Toggle("自定每步长度", isOn: Binding(
-                    get: { calibratedStepCentimeters != nil },
-                    set: { stepLengthMeters = $0 ? 0.65 : nil }
-                ))
-                if let centimeters = calibratedStepCentimeters {
-                    Stepper("每步长度，\(centimeters) 厘米", value: Binding(
-                        get: { calibratedStepCentimeters ?? 65 },
-                        set: { stepLengthMeters = Double($0) / 100 }
-                    ), in: 25...130)
-                } else {
-                    LabeledContent("默认每步长度", value: "65 厘米")
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("默认每步长度").accessibilityValue("65 厘米")
-                }
-            } header: { Text("步数估算") } footer: {
-                Text("根据测得的距离估算步数。可按平常步幅填写每走一步的长度。")
-            }
-            Section("隐私与无障碍") {
-                Toggle("保存本地描述记录", isOn: $record)
-                Button("空间服务与隐私") { showingConnection = true }
-                Link("打开系统权限设置", destination: URL(string: UIApplication.openSettingsURLString)!)
-            }
-        }.navigationTitle("设置")
-    }
-}
-
-/// A stacked preview follows the actual oriented image and stays within one screen.
-private struct FittedCameraPreview: View {
-    @ObservedObject var display: CameraDisplay
-    let correction: CameraPreviewCorrection
-    let viewport: CGSize
-
-    var body: some View {
-        let width = max(1, viewport.width - 40)
-        let ratio = display.aspectRatio ?? (viewport.height >= viewport.width ? 3.0/4.0 : 4.0/3.0)
-        let height = min(width / ratio, max(160, viewport.height - 190))
-        Color.black.overlay { CameraPreview(display: display, correction: correction) }
-            .frame(maxWidth: .infinity).frame(height: height)
-            .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true)
-    }
-}
-
-private struct VoiceInstructions: View {
-    @AppStorage("speech") private var speech = true
-    let replay: () -> Void
-
-    var body: some View {
-        List {
-            Section("唤醒") { Text("语音待命时，叫「偷王」「托瓦」「头瓦」或「偷娃」就能打断播报。听到「诶，我在」再说下一句，也可以一口气说完。答复结束后 25 秒内，可以接着聊。") }
-            Section("出行提醒") { Text("开启空间感知和环境播报后，我会留意公交站牌、地铁导向和售票处。能确认行人灯时，我会说出拍摄时的灯色和看清的倒计时。信号可能已经变化，请独立确认过街条件。说「安静一点」可暂停自动播报。") }
-            Section("使用旁白时") { Text("在空间首页用双指轻点两下，即可开始提问。再次双指轻点两下可取消本次聆听。") }
-            Section("可以这样说") {
-                ForEach(["前面有什么？", "帮我找手机", "开启空间感知", "安静一点", "你能做什么？"], id: \.self) { Text($0) }
-            }
-            Button("听取语音用法", action: replay).disabled(!speech)
-        }.navigationTitle("语音用法")
-    }
-}
-
-private enum ServicePreference {
-    static func wasSaved(_ key: String) -> Bool {
-        guard let id = Bundle.main.bundleIdentifier else { return false }
-        return UserDefaults.standard.persistentDomain(forName: id)?[key] != nil
-    }
 }
 
 private struct ConnectionSettings: View {
+    let speaker: SpeechOutput
     let prepareAnnouncement: (String) -> Void
     let resetConnection: () -> Void
-    @AppStorage("backendURL") private var backendURL = ""
-    @AppStorage("cloudVision") private var cloudVision = false
-    @AppStorage("cloudSpeech") private var cloudSpeech = false
-    @AppStorage("cloudChat") private var cloudChat = false
-    @AppStorage("cloudTTS") private var cloudTTS = false
+    // Preview the initial choices before pairing. Only a verified connection
+    // persists defaults for the services that actually process requests.
+    @AppStorage("cloudVision") private var cloudVision = true
+    @AppStorage("cloudSpeech") private var cloudSpeech = true
+    @AppStorage("cloudChat") private var cloudChat = true
+    @AppStorage("cloudTTS") private var cloudTTS = true
     @State private var configured = false
     @State private var selectingFile = false
     @State private var connecting = false
     @State private var status = ""
     @State private var connectionTask: Task<Void, Never>?
+    private let connectionNotice = "首次连接默认开启在线服务。TOVA 与火山引擎会按需处理画面、指令语音和文字。"
 
     var body: some View {
         Form {
             Section {
                 LabeledContent("服务连接", value: configured ? "已设置" : "尚未设置")
-                Button(connecting ? "正在连接…" : configured ? "更换服务连接" : "连接空间服务") {
+                Button(connecting ? "正在连接…" : configured ? "更换服务连接" : "连接并启用在线服务") {
                     selectingFile = true
                 }.disabled(connecting)
+                    .accessibilityHint(Text(connectionNotice))
                 if !status.isEmpty { Text(status).font(.subheadline) }
             } footer: {
-                Text("选择服务提供方给你的连接文件。")
+                Text(connectionNotice).font(.subheadline).foregroundStyle(TovaStyle.muted)
             }
-            Section {
-                Toggle("在线空间理解", isOn: $cloudVision).disabled(!configured && !cloudVision)
-            } footer: {
-                Text("提问时会发送当前画面、问题和本机观测。开启环境播报后，还会发送关键画面。")
+            Section("在线服务") {
+                Toggle("在线空间理解", isOn: $cloudVision)
+                Toggle("在线聊天", isOn: $cloudChat)
+                Toggle("在线识别语音指令", isOn: $cloudSpeech)
+                Toggle("在线朗读", isOn: $cloudTTS)
             }
+            .disabled(!configured || connecting)
             Section {
-                Toggle("在线聊天", isOn: $cloudChat).disabled(!configured && !cloudChat)
-            } footer: {
-                Text("闲聊时只发送问题和最近四轮聊天文字。聊天不会启动摄像头。切到后台或关闭聊天后清除上下文。")
-            }
-            Section {
-                Toggle("在线识别语音指令", isOn: $cloudSpeech).disabled(!configured && !cloudSpeech)
-            } footer: {
-                Text("唤醒词在本机识别。开启后，提问和指令的录音会发送到空间服务。")
-            }
-            Section {
-                Toggle("在线朗读", isOn: $cloudTTS).disabled(!configured && !cloudTTS)
-            } footer: {
-                Text("开启后，需要朗读的文字会发送到空间服务。固定提示可以离线播放。")
+                NavigationLink {
+                    PrivacyPolicyView(speaker: speaker)
+                } label: {
+                    Label("隐私政策", systemImage: "hand.raised")
+                }
             }
         }
         .navigationTitle("空间服务与隐私")
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden)
+        .background(TovaStyle.canvas)
+        .tint(TovaStyle.teal)
         .fileImporter(isPresented: $selectingFile, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let file): connect(file)
@@ -833,7 +577,7 @@ private struct ConnectionSettings: View {
                 if (error as NSError).code != NSUserCancelledError { report("无法选择连接文件，请再试一次。") }
             }
         }
-        .onAppear { configured = BackendAccess.validBaseURL(backendURL) && BackendAccess.hasToken }
+        .onAppear { configured = BackendAccess.isConfigured }
         .onDisappear { connectionTask?.cancel() }
     }
 

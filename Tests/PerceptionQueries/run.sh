@@ -33,7 +33,7 @@ xcrun --sdk iphonesimulator swiftc -D DEBUG -target "$(uname -m)-apple-ios17.0-s
   -module-cache-path "$scratch/modules" \
   Sources/TOVA.swift Sources/Companion.swift Sources/SpatialBackend.swift Sources/FrameFingerprint.swift \
   Sources/DevelopmentPairing.swift Sources/ObjectDetector.swift Sources/AttentionDetector.swift Sources/CameraPreview.swift \
-  Sources/CenterDepth.swift Sources/DoorDistance.swift Sources/DepthEstimate.swift Sources/SceneEvidence.swift Sources/Command.swift \
+  Sources/CenterDepth.swift Sources/DepthMap.swift Sources/WalkingProfile.swift Sources/DoorDistance.swift Sources/DepthEstimate.swift Sources/SceneEvidence.swift Sources/Command.swift \
   Sources/SpeechOutput.swift Sources/GuideAudio.swift Sources/CloudVoice.swift Tests/PerceptionQueries/Checks.swift \
   Tests/PerceptionQueries/OrientationChecks.swift Tests/PerceptionQueries/AttentionChecks.swift \
   -o "$app/PerceptionChecks"

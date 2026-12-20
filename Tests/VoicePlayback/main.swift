@@ -1,5 +1,6 @@
 import Foundation
 import AVFoundation
+import UIKit
 
 // iPhone Simulator runner. Supply -D TOVA_VOICE_TEST and copy Prompts into
 // the executable's bundle. Only the microphone/permission boundary is simulated.
@@ -23,7 +24,9 @@ func flush(_ seconds: TimeInterval) {
     }
 }
 
+precondition(!voice.readyForTouchGuard)
 voice.start()
+precondition(voice.readyForTouchGuard)
 let firstInput = voice.simulatedInput!
 output.offer(SpeechPrompt.welcome, priority: .requested)
 precondition(output.speaking && voice.standbyEnabled)
@@ -390,6 +393,74 @@ precondition(clippedCommands.count == 3 && clipped.commandWindow)
 clipped.stop()
 print("嘿头王, revised wake spelling, clipped cue, original wording and protected settings passed.")
 
+// Unlocking touch controls requires an intentional address or its command
+// window. A conversation, a guessed wake or our own example is insufficient.
+let touchVoice = Voice()
+let touchOutput = SpeechOutput()
+var touchCommands = [Command]()
+touchVoice.bind(to: touchOutput)
+touchVoice.execute = { touchCommands.append($0) }
+touchVoice.start()
+touchVoice.answerReady()
+touchVoice.simulatedInput!("解锁", true)
+touchVoice.simulatedInput!("他说托瓦解锁", true)
+touchVoice.simulatedInput!("托瓦解锁", false)
+touchVoice.simulatedInput!("托瓦解锁是什么意思", true)
+precondition(touchCommands.isEmpty)
+touchVoice.simulatedInput!("托瓦，解锁屏幕", true)
+precondition(touchCommands == [.unlockTouch])
+touchVoice.waitingForItem = { true }
+touchVoice.simulatedInput!("偷王", true)
+precondition(touchVoice.commandWindow)
+touchVoice.simulatedInput!("解除防误触", true)
+precondition(touchCommands == [.unlockTouch, .unlockTouch])
+touchVoice.waitingForItem = nil
+touchVoice.simulatedInput!("托瓦", true)
+touchVoice.simulatedInput!("诶我在，‘解锁’", true)
+precondition(touchVoice.commandWindow && touchCommands.count == 2)
+touchVoice.simulatedInput!("诶我在，关闭防误触", true)
+precondition(touchCommands == [.unlockTouch, .unlockTouch, .unlockTouch])
+touchVoice.simulatedInput!("抽啊", true)
+touchVoice.simulatedInput!("解锁", true)
+precondition(touchCommands.count == 3 && !touchVoice.commandWindow)
+touchOutput.stop()
+touchVoice.expectAccessibilitySpeech("防误触已开启，可以说托瓦，解除防误触。")
+touchVoice.simulatedInput!("偷王解除防误触", true)
+precondition(touchCommands.count == 3)
+touchVoice.stop()
+print("Touch unlock: direct request, wake cue, pending item, revised wording, soft wake and VoiceOver echo passed.")
+
+// A privacy request always selects the bundled summary, even if the assistant
+// was waiting for an item name or the acknowledgement overlaps the request.
+let privacyVoice = Voice()
+let privacyOutput = SpeechOutput()
+var privacyCommands = [Command]()
+privacyVoice.bind(to: privacyOutput)
+privacyVoice.execute = { privacyCommands.append($0) }
+privacyVoice.start()
+privacyVoice.answerReady()
+privacyVoice.simulatedInput!("隐私政策", true)
+precondition(privacyCommands.isEmpty)
+privacyVoice.simulatedInput!("托瓦，隐私政策", true)
+precondition(privacyCommands == [.privacySummary])
+privacyVoice.waitingForItem = { true }
+privacyVoice.simulatedInput!("偷王", true)
+precondition(privacyVoice.commandWindow)
+privacyVoice.simulatedInput!("读一下隐私政策", true)
+precondition(privacyCommands == [.privacySummary, .privacySummary])
+privacyVoice.waitingForItem = nil
+privacyVoice.simulatedInput!("托瓦", true)
+privacyVoice.simulatedInput!("我在，朗读隐私摘要", true)
+precondition(privacyCommands == [.privacySummary, .privacySummary, .privacySummary])
+privacyVoice.simulatedInput!("头瓦", true)
+privacyVoice.simulatedInput!("诶我在，安全与隐私", true)
+precondition(privacyCommands == Array(repeating: .privacySummary, count: 4))
+privacyVoice.expectAccessibilitySpeech("可以说托瓦，隐私政策。")
+privacyVoice.simulatedInput!("托瓦，隐私政策", true)
+precondition(privacyCommands.count == 4)
+privacyVoice.stop()
+print("Privacy summary: direct and split calls, pending search, overlapping cue and VoiceOver echo passed.")
+
 // A live microphone need not finalize the wake. The interrupted help
 // recording contains the user's next question verbatim.
 let continuous = Voice()
@@ -501,7 +572,16 @@ for n in 1...20 {
 }
 let personal = "前方的门口，水平直线距离约 3.5 米。按你设置的每步 70 厘米估算，约 5 步。"
 precondition(PromptCatalog.observationPhrases(for: personal) == ["前方的门口，水平直线距离", "约 3.5 米", "按你设置的步长估算", "约 5 步"])
-precondition(PromptCatalog.observationPhrases(for: "镜头中心测距，约 2.4 米") == ["镜头中心测距","约 2.4 米"])
+for decimeters in 2...50 {
+    let measure = String(format: "约 %.1f 米", Float(decimeters) / 10)
+    let parts = PromptCatalog.observationPhrases(for: "镜头中心测距，" + measure)
+    precondition(parts == ["镜头中心测距", measure])
+    precondition(parts?.allSatisfy { PromptCatalog.recording(for: $0) != nil } == true)
+}
+for id in ["depthClosed", "depthUncertain", "depthUnsupported"] {
+    precondition(PromptCatalog.recording(for: PromptCatalog.entries[id]!.text) != nil)
+}
+print("Offline depth prompts and all 49 center measurements passed.")
 let expectedAudio = clips.joined(separator: "，")
 defaults.removeObject(forKey: "backendURL") // deterministic TTS failure, without an outbound connection
 defaults.set(true, forKey: "cloudTTS")
@@ -536,7 +616,53 @@ let signalDeadline = Date().addingTimeInterval(6)
 while output.spokenText != BackendAccess.expiredSignal && Date() < signalDeadline { flush(0.05) }
 precondition(output.spokenText == BackendAccess.expiredSignal)
 output.stop()
+output.playPrivacySummary()
+precondition(output.speaking && output.playingReply && output.spokenText == SpeechPrompt.privacySummary)
+output.stop()
+output.offer(SpeechPrompt.ready, priority: .urgent)
+output.playPrivacySummary()
+precondition(output.playingUrgent && output.spokenText == SpeechPrompt.ready)
+output.stop()
 defaults.set(0.0, forKey: "volume")
+output.playPrivacySummary()
+precondition(!output.speaking)
 output.offer(local, priority: .requested)
 precondition(!output.speaking)
 print("Offline speech passed: current-frame objects, directions and ranges, no detections, search, muted output, cloud failure, interruption and queued priority playback.")
+
+MainActor.assumeIsolated {
+    var pulses: [GuardHaptics.Pulse] = []
+    var times: [TimeInterval] = []
+    let haptics = GuardHaptics { event in
+        pulses.append(event)
+        times.append(ProcessInfo.processInfo.systemUptime)
+    }
+    haptics.begin()
+    haptics.begin()
+    precondition(pulses == [.tick])
+    flush(3.01)
+    precondition(pulses == [.tick, .tick, .tick])
+    precondition((0.95...1.45).contains(times[1] - times[0]))
+    precondition((1.95...2.45).contains(times[2] - times[0]))
+    haptics.confirm()
+    haptics.cancelHold() // Lifting the finger must not truncate the confirmation.
+    haptics.confirm()
+    haptics.begin()
+    precondition(pulses == [.tick, .tick, .tick, .confirmation])
+    precondition(times[3] - times[0] >= 2.99)
+    haptics.cancelAll()
+    pulses.removeAll()
+    haptics.begin()
+    flush(0.09)
+    haptics.cancelHold()
+    flush(1.05)
+    precondition(pulses == [.tick])
+    haptics.begin()
+    haptics.cancelAll()
+    flush(1.05)
+    precondition(pulses == [.tick, .tick])
+    for text in [SpeechPrompt.touchLocked, SpeechPrompt.touchUnlocked] {
+        precondition(PromptCatalog.recording(for: text) != nil)
+    }
+}
+print("Touch guard passed: immediate tick, 1/2 s cadence, distinct confirmation, cancellation and bundled prompts.")

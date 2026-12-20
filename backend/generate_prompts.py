@@ -7,7 +7,7 @@ from pathlib import Path
 
 # Importing the API for its synthesis function must not write any session data.
 os.environ["TOVA_DB"] = ":memory:"
-from app import DEFAULT_SPEAKER, Speech, config, speech_chunks, unsuitable_answer
+from app import Speech, config, speech_chunks, tts_speaker, unsuitable_answer
 
 folder = Path(__file__).resolve().parents[1] / "Sources" / "Prompts"
 manifest = folder / "PromptCatalog.json"
@@ -18,7 +18,7 @@ async def main():
     for name, entry in entries.items():
         if unsuitable_answer(entry["text"]):
             raise ValueError("请检查录音文案中的服务商名称或通行指令：" + name)
-    settings = [config("TTS_RESOURCE_ID"), os.getenv("TTS_SPEAKER") or DEFAULT_SPEAKER, "24000", "mp3"]
+    settings = [config("TTS_RESOURCE_ID"), tts_speaker(), "24000", "mp3"]
     for name, entry in entries.items():
         file = folder / (name + ".mp3")
         stamp = hashlib.sha256(json.dumps([entry["text"], *settings], ensure_ascii=False).encode())

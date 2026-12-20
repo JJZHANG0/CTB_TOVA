@@ -108,6 +108,7 @@ enum SpeechPrompt {
     static var pairedWelcome: String { PromptCatalog.entries["pairedWelcome"]?.text ?? welcome }
     static var voicePermissions: String { PromptCatalog.entries["voicePermissions"]?.text ?? "请允许麦克风和语音识别。" }
     static var help: String { PromptCatalog.entries["help"]?.text ?? welcome }
+    static var privacySummary: String { PromptCatalog.entries["privacySummary"]?.text ?? "请在设置中查看隐私政策。" }
     static var cloudOn: String { PromptCatalog.entries["cloudOn"]?.text ?? "在线空间理解已开启。" }
     static var cloudOff: String { PromptCatalog.entries["cloudOff"]?.text ?? "已关闭在线空间理解。" }
     static var setup: String { PromptCatalog.entries["setup"]?.text ?? "空间服务暂时不可用。" }
@@ -117,6 +118,8 @@ enum SpeechPrompt {
     static var listeningUnavailable: String { PromptCatalog.entries["listeningUnavailable"]?.text ?? permissionDenied }
     static var visualWelcome: String { PromptCatalog.entries["visualWelcome"]?.text ?? welcome }
     static var standbyDisabled: String { PromptCatalog.entries["standbyDisabled"]?.text ?? "语音待命已关闭。" }
+    static var touchLocked: String { PromptCatalog.entries["touchLocked"]?.text ?? "已开启锁屏防误触。" }
+    static var touchUnlocked: String { PromptCatalog.entries["touchUnlocked"]?.text ?? "已解除防误触。" }
 }
 
 final class GuideAudio: NSObject, ObservableObject, AVAudioPlayerDelegate {

@@ -11,7 +11,6 @@ import CoreImage
 enum DevelopmentPairing {
     private struct Pair: Decodable {
         let url: String
-        let token: String
         let certificate: Data
     }
 
@@ -60,6 +59,11 @@ enum DevelopmentPairing {
         guard ProcessInfo.processInfo.arguments.contains("--check-hands-free") else { return }
         let result = cache.appendingPathComponent("TOVAStartupCheck.txt")
         try? Data(status.utf8).write(to: result, options: .atomic)
+    }
+
+    // Sensor readiness only. Never write utterances, images or the user's history.
+    static func recordGuardReadiness(_ state: String) {
+        try? Data(state.utf8).write(to: cache.appendingPathComponent("TOVAGuardCheck.txt"), options: .atomic)
     }
 
     /// Physical acoustic test marks only control events. No microphone data or
@@ -127,27 +131,26 @@ enum DevelopmentPairing {
     }
 
     static func importIfPresent() {
-        defer { checkDynamicSpeech() }
         let input = cache.appendingPathComponent("TOVAPairing.json")
-        guard let data = try? Data(contentsOf: input) else { return }
-        let manager = FileManager.default
-        let defaults = UserDefaults.standard
-        guard let pair = try? JSONDecoder().decode(Pair.self, from: data),
-              BackendAccess.validBaseURL(pair.url), URL(string: pair.url)?.scheme == "https",
-              !pair.token.isEmpty, SecCertificateCreateWithData(nil, pair.certificate as CFData) != nil,
-              BackendAccess.save(pair.token) else { return }
-        defaults.set(pair.certificate, forKey: "devServerCertificate")
-        defaults.set(pair.url, forKey: "devServerURL")
-        defaults.set(pair.url, forKey: "backendURL")
-        defaults.set(true, forKey: "devServerPaired")
-        try? manager.removeItem(at: input)
+        guard let data = try? Data(contentsOf: input) else { checkDynamicSpeech(); return }
+        try? FileManager.default.removeItem(at: input)
+        guard let pair = try? JSONDecoder().decode(Pair.self, from: data), let url = URL(string: pair.url),
+              SecCertificateCreateWithData(nil, pair.certificate as CFData) != nil else { return }
 
-        // Verify from this phone without accessing the camera or sending a model request.
-        Task {
+        // Keep the candidate pin isolated until the authenticated status check succeeds.
+        Task { @MainActor in
+            let trust = DevelopmentServerTrust(candidate: (url, pair.certificate))
+            let probe = URLSession(configuration: .ephemeral, delegate: trust, delegateQueue: nil)
+            defer { probe.invalidateAndCancel() }
             let outcome: String
             do {
-                try await BackendAccess.checkVision()
+                try await BackendAccess.connect(using: data, verificationSession: probe)
+                let defaults = UserDefaults.standard
+                defaults.set(pair.certificate, forKey: "devServerCertificate")
+                defaults.set(pair.url, forKey: "devServerURL")
+                defaults.set(true, forKey: "devServerPaired")
                 outcome = "iPhone 已连接空间服务。"
+                checkDynamicSpeech()
             } catch {
                 outcome = "配对后连接检查：" + error.localizedDescription
             }
@@ -198,6 +201,12 @@ enum DevelopmentPairing {
 }
 
 final class DevelopmentServerTrust: NSObject, URLSessionTaskDelegate {
+    private let candidate: (url: URL, certificate: Data)?
+
+    init(candidate: (URL, Data)? = nil) {
+        self.candidate = candidate
+    }
+
     // AsyncBytes has a task-specific delegate; both entry points enforce the same pinned TLS policy.
     func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
@@ -209,9 +218,9 @@ final class DevelopmentServerTrust: NSObject, URLSessionTaskDelegate {
         let space = challenge.protectionSpace
         let defaults = UserDefaults.standard
         guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-              let paired = defaults.string(forKey: "devServerURL").flatMap(URL.init(string:)),
+              let paired = candidate?.url ?? defaults.string(forKey: "devServerURL").flatMap(URL.init(string:)),
               space.host.lowercased() == paired.host?.lowercased(), space.port == (paired.port ?? 443),
-              let certificate = defaults.data(forKey: "devServerCertificate") else {
+              let certificate = candidate?.certificate ?? defaults.data(forKey: "devServerCertificate") else {
             completionHandler(.performDefaultHandling, nil)
             return
         }

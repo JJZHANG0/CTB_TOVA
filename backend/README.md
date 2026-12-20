@@ -22,6 +22,8 @@ cp -n .env.example .env
 
 `http://127.0.0.1:8765` 仅供本机调试。通过 App 的「连接空间服务」导入文件时，模拟器和真机都需要可达且证书受信任的 HTTPS 地址。局域网 Debug 配对见下文。使用流式语音识别时，反向代理还需支持 WebSocket。此后端面向单设备开发。
 
+模型问答与流式朗读默认通过 HTTPS 直连服务商，保持证书校验，避免 Mac 切换 Wi-Fi 和手机热点时继承不可用的系统代理。若部署环境要求使用代理，请在后端的 `.env` 中设置 `TOVA_USE_SYSTEM_PROXY=1`，然后重启后端。此项不会修改系统网络设置。
+
 ### 同一局域网的 Debug 真机配对
 
 Mac 与 iPhone 接入同一 Wi-Fi。在 Mac 的 backend 目录执行以下命令。把 `en0` 替换为实际连接 Wi-Fi 的接口。工作目录和 Python 环境放在本机临时目录，方便后台服务读取 iCloud 工程的运行副本。
@@ -81,7 +83,7 @@ launchctl submit -l "$label" -o "$pair_dir/backend.log" -e "$pair_dir/backend.lo
 .venv/bin/python generate_prompts.py
 ```
 
-默认音色为 `zh_female_vv_uranus_bigtts`，服务端可通过 `TTS_SPEAKER` 指定已开通的同模型音色。变更音色时请用相同配置更新内置录音。[豆包 HTTP 单向流式语音合成](https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh)
+默认使用[少年梓辛 2.0](https://docs.volcengine.com/docs/doubao-voice/tone-list-3?lang=zh)（`zh_male_shaonianzixin_uranus_bigtts`）。实时 PCM 和离线 MP3 通过同一函数读取音色。如需切换，可在服务端设置 `TTS_SPEAKER`，重新生成内置录音、构建 App，并用相同配置重启手机连接的服务。[试听示例](../Documentation/Voice/Zixin.mp3) · [语音合成接口](https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh)
 
 ## 自动测试
 

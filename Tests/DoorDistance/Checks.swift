@@ -88,6 +88,46 @@ private struct DepthFrame {
         precondition(abs(patches[0].center.x + 0.42) < 0.001 && abs(patches[1].center.x - 0.42) < 0.001)
         precondition(patches.allSatisfy { abs($0.width - 0.72) < 0.001 })
 
+        let suite = "TOVAWalkChecks-" + UUID().uuidString
+        let preferences = UserDefaults(suiteName: suite)!
+        defer { preferences.removePersistentDomain(forName: suite) }
+        precondition(!StepLength.hasPriorSetup(preferences))
+        preferences.set(0.52, forKey: StepLength.key)
+        precondition(StepLength.hasPriorSetup(preferences))
+        preferences.removeObject(forKey: StepLength.key)
+        preferences.set(true, forKey: StepLength.completedKey)
+        precondition(StepLength.hasPriorSetup(preferences))
+        precondition(StepLength.centimeters(.infinity) == nil && StepLength.centimeters(1.31) == nil)
+        precondition(StepLength.centimeters(0.25) == 25 && StepLength.centimeters(1.30) == 130)
+
+        // Suggestions are deliberately absent for an empty form, gender alone or an unsupported age.
+        precondition(WalkingProfile().suggestion == nil)
+        precondition(WalkingProfile(gender: .male).suggestion == nil)
+        precondition(WalkingProfile(age: .outsideSample, height: 150).suggestion == nil)
+        precondition(WalkingProfile(age: .twenties, height: 119).suggestion == nil)
+        precondition(WalkingProfile(height: 221).suggestion == nil)
+        precondition(WalkingProfile(height: 170).suggestion == 60)
+        precondition(WalkingProfile(age: .twenties).suggestion == 61)
+        precondition(WalkingProfile(age: .oldest, gender: .male).suggestion == 45)
+        let suggested = WalkingProfile(age: .twenties, gender: .female, height: 150).suggestion!
+        precondition(suggested == 56 && StepLength.steps(horizontalMeters: 2.6, centimeters: suggested) == 5)
+        for age in WalkingProfile.Age.allCases where age != .outsideSample {
+            for gender in WalkingProfile.Gender.allCases {
+                for height in 120...220 {
+                    let cm = WalkingProfile(age: age, gender: gender, height: height).suggestion!
+                    precondition(StepLength.validRange.contains(cm))
+                    precondition(StepLength.centimeters(Double(cm) / 100) == cm)
+                }
+            }
+        }
+        precondition(WalkingProfile.calibratedCentimeters("6,2") == 62)
+        precondition(WalkingProfile.calibratedCentimeters("5.75") == 58)
+        precondition(WalkingProfile.calibratedCentimeters("2.5") == 25)
+        precondition(WalkingProfile.calibratedCentimeters("13") == 130)
+        for bad in ["", "-5", "2.49", "13.1", "nan", "7.0.2", "1e1"] {
+            precondition(WalkingProfile.calibratedCentimeters(bad) == nil)
+        }
+
         var observations = DoorObservations()
         func answer(_ request: String = "那个门口", at time: Double, step: Double? = nil) -> String {
             observations.answer(for: request, now: time, stepLength: step)
@@ -99,7 +139,9 @@ private struct DepthFrame {
         observations.update([center], time: 13)
         let result = answer(query, at: 13)
         precondition(observations.ready(now: 13) && result == "前方的门口，水平直线距离约 2.6 米。暂按每步 65 厘米估算，约 4 步。")
+        precondition(answer(at: 13, step: 0.4).contains("约 7 步"))
         precondition(answer(at: 13, step: 0.5).contains("按你设置的每步 50 厘米估算，约 5 步"))
+        precondition(answer(at: 13, step: Double(suggested) / 100).contains("按你设置的每步 56 厘米估算，约 5 步"))
         precondition(answer(at: 13, step: .nan) == result && answer(at: 13, step: 0) == result)
         precondition(!observations.ready(now: 14.7) && answer(at: 14.7) == DoorObservations.unavailable)
 
@@ -127,6 +169,6 @@ private struct DepthFrame {
         observations.update([left], time: 15.6)
         precondition(answer(at: 16) == DoorObservations.unavailable)
         precondition(!DoorDistance().readyForQuestion(now: 20))
-        print("Door distance checks passed: classified geometry, open doorway and occlusions, confidence, multiple targets, temporal evidence, rotation and step conversion.")
+        print("Door distance checks passed: classified geometry, open doorway and occlusions, confidence, multiple targets, temporal evidence, rotation, optional walking profile, ten-step calibration and step conversion.")
     }
 }

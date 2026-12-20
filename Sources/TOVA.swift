@@ -140,6 +140,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func interruptForVoice() {
+        depthReadID = UUID()
         companion.cancel()
         proximityAnnouncement = UUID()
         // Discard queued and in-flight observations. Keep the sighting history
@@ -159,8 +160,108 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
         routineSuppressedUntil = Date().addingTimeInterval(2)
     }
 
+    // Depth can borrow an existing spatial session or open the sensor on its own.
+    // In the second case the frame delegate returns before any RGB processing.
+    static var supportsDepth: Bool {
+        ARWorldTrackingConfiguration.isSupported && ARWorldTrackingConfiguration.supportsFrameSemantics(.sceneDepth)
+    }
+
+    let depthMap = DepthMap()
+    @Published private(set) var depthActive = false
+    @Published private(set) var depthIssue: String?
+    private var depthPermissionID = UUID()
+    private var depthReadID = UUID()
+
+    func openDepth(readAloud: Bool = false) {
+        guard Self.supportsDepth else {
+            depthIssue = "这台设备不支持深度测量。"
+            if readAloud { announceDepth("这台设备不支持深度测量。") }
+            return
+        }
+        if !depthActive {
+            depthIssue = nil
+            depthActive = true
+            depthMap.setEnabled(true)
+            if !running {
+                let token = UUID()
+                depthPermissionID = token
+                AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
+                    DispatchQueue.main.async {
+                        guard let self, token == self.depthPermissionID, self.depthActive, !self.running else { return }
+                        guard allowed else {
+                            self.depthUnavailable("请在系统设置中允许摄像头访问")
+                            return
+                        }
+                        let config = ARWorldTrackingConfiguration()
+                        config.frameSemantics = [.sceneDepth]
+                        self.display.start(camera: ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera)
+                        self.session.delegateQueue = .main
+                        self.session.delegate = self
+                        self.session.run(config, options: [.resetTracking, .removeExistingAnchors])
+                    }
+                }
+            }
+        }
+        if readAloud { readDepth() }
+    }
+
+    func closeDepth() {
+        depthPermissionID = UUID()
+        depthReadID = UUID()
+        depthIssue = nil
+        guard depthActive else { return }
+        depthActive = false
+        depthMap.setEnabled(false)
+        if !running {
+            session.delegate = nil
+            session.pause()
+            display.stop()
+        }
+    }
+
+    private func depthUnavailable(_ message: String) {
+        closeDepth()
+        depthIssue = message
+        announceDepth(message)
+    }
+
+    private func announceDepth(_ text: String) {
+        if presentAccessibleAnswer?(text) != true { say(text) }
+    }
+
+    func readDepth() {
+        let token = UUID()
+        depthReadID = token
+        let deadline = ProcessInfo.processInfo.systemUptime + 3
+        func check() {
+            guard depthActive, depthReadID == token else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            if let snapshot = depthMap.snapshot, now - snapshot.timestamp < DepthMap.lifetime,
+               let meters = snapshot.meters {
+                let text = String(format: "镜头中心测距，约 %.1f 米", meters)
+                // Do not queue a measurement behind an alert or another answer.
+                guard !speaker.playingUrgent else { return }
+                speaker.stopNonUrgent()
+                announceDepth(text)
+            } else if now >= deadline {
+                announceDepth("暂时没有可靠读数，请对准要测量的表面。")
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: check)
+            }
+        }
+        check()
+    }
+
     func start() {
         guard !running else { return }
+        if depthActive {
+            // The normal pipeline takes ownership after an explicit visual question.
+            depthPermissionID = UUID()
+            depthReadID = UUID()
+            session.delegate = nil
+            session.pause()
+            depthMap.clear()
+        }
         backend.output = { [weak self] text, requested, expires in
             guard let self, self.running else { return }
             if requested {
@@ -252,6 +353,7 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func stop() {
+        closeDepth()
         companion.cancel(clear: true)
         clearAttention()
         openingQuestion = false
@@ -313,10 +415,12 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
 
     func sessionWasInterrupted(_ session: ARSession) {
         if running { unavailable("摄像头已暂停，可重新开启") }
+        else if depthActive { depthUnavailable("摄像头已暂停，可重新开启") }
     }
 
     func session(_ session: ARSession, didFailWithError error: Error) {
         if running { unavailable("摄像头不可用，可重新开启") }
+        else if depthActive { depthUnavailable("摄像头不可用，可重新开启") }
     }
 
     func say(_ text: String) {
@@ -832,13 +936,18 @@ final class Perception: NSObject, ObservableObject, ARSessionDelegate {
     }
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
-        guard running else { return }
+        guard running || depthActive else { return }
         let time = frame.timestamp
         let transform = frame.camera.transform
         let tracked: Bool
         if case .normal = frame.camera.trackingState { tracked = true } else { tracked = false }
         let cameraUp = tracked ? SIMD2(transform.columns.0.y, transform.columns.1.y) : nil
         let rotations = display.rotations(cameraUp: cameraUp, previous: imageOrientation)
+        if depthActive {
+            if tracked { depthMap.present(frame.sceneDepth, orientation: rotations.preview, timestamp: time) }
+            else { depthMap.clear() }
+        }
+        guard running else { return }
         let orientation = rotations.capture
         let captured = Date(timeIntervalSinceNow: time - ProcessInfo.processInfo.systemUptime)
         display.present(frame.capturedImage, orientation: rotations.preview)

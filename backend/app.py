@@ -26,6 +26,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 root = Path(__file__).parent
 load_dotenv(root / ".env")
+
+
+def provider_client(**options):
+    # macOS also exposes the system proxy to HTTPX when no proxy env vars are set.
+    # A network change can leave that proxy unable to negotiate TLS with the provider.
+    # Keep certificate checks enabled and only opt into the environment explicitly.
+    use_proxy = os.getenv("TOVA_USE_SYSTEM_PROXY", "0").strip() == "1"
+    return httpx.AsyncClient(trust_env=use_proxy, **options)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     async def expire():
@@ -36,7 +46,7 @@ async def lifespan(_app):
     try:
         # Keep the provider TLS connection warm between camera questions.
         limits = httpx.Limits(max_connections=100, max_keepalive_connections=20, keepalive_expiry=45)
-        async with httpx.AsyncClient(timeout=14, limits=limits) as client:
+        async with provider_client(timeout=14, limits=limits) as client:
             _app.state.model_client = client
             yield
     finally:
@@ -677,7 +687,7 @@ async def model_connection():
         yield client
     else:
         # Standalone callers, including scripts, have no ASGI lifespan.
-        async with httpx.AsyncClient(timeout=14) as client:
+        async with provider_client(timeout=14) as client:
             yield client
 
 
@@ -995,16 +1005,21 @@ async def commit_query(sid: str, selected: QueryCommit):
             db.execute("DELETE FROM query_candidate WHERE sid=? AND turn=?", (sid, turn))
     return {"committed": True}
 
-DEFAULT_SPEAKER = "zh_female_vv_uranus_bigtts"
+DEFAULT_SPEAKER = "zh_male_shaonianzixin_uranus_bigtts"
+
+
+def tts_speaker() -> str:
+    """One voice for both streaming replies and the bundled prompt generator."""
+    return os.getenv("TTS_SPEAKER", "").strip() or DEFAULT_SPEAKER
 
 
 async def speech_chunks(speech: Speech):
     headers = {"X-Api-Key": config("TTS_API_KEY"), "X-Api-Resource-Id": config("TTS_RESOURCE_ID"),
                "X-Api-Request-Id": str(uuid.uuid4())}
-    params = {"text": speech.text, "speaker": os.getenv("TTS_SPEAKER") or DEFAULT_SPEAKER,
+    params = {"text": speech.text, "speaker": tts_speaker(),
               "audio_params": {"format": "pcm" if speech.pcm else "mp3", "sample_rate": 24000}}
     try:
-        async with httpx.AsyncClient(timeout=12) as client:
+        async with provider_client(timeout=12) as client:
             async with client.stream("POST", "https://openspeech.bytedance.com/api/v3/tts/unidirectional",
                                      headers=headers, json={"req_params": params}) as response:
                 response.raise_for_status()

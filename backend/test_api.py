@@ -19,6 +19,14 @@ class SessionTests(unittest.TestCase):
     def test_auth(self):
         self.assertEqual(client.post("/api/v1/sessions",headers={"Authorization":"bad"}).status_code,401)
 
+    def test_provider_proxy_is_opt_in(self):
+        for setting, expected in (("", False), ("0", False), ("1", True)):
+            with self.subTest(setting=setting), patch.dict(os.environ, {
+                "HTTPS_PROXY": "http://127.0.0.1:1", "TOVA_USE_SYSTEM_PROXY": setting
+            }), patch.object(httpx, "AsyncClient") as factory:
+                app.provider_client(timeout=14)
+                factory.assert_called_once_with(trust_env=expected, timeout=14)
+
     def test_tts_forwards_pcm_blocks_and_mp3(self):
         async def audio(_speech):
             yield b"one"
@@ -30,6 +38,27 @@ class SessionTests(unittest.TestCase):
             mp3 = client.post("/api/v1/tts", json={"text": "请说"})
             self.assertEqual(mp3.headers["content-type"], "audio/mpeg")
             self.assertEqual(mp3.content, b"onetwo")
+
+    def test_tts_uses_the_same_voice_for_streams_and_recordings(self):
+        def synthesize(request):
+            params = json.loads(request.content)["req_params"]
+            requests.append((params["speaker"], params["audio_params"]["format"]))
+            return httpx.Response(200, content=b'{"data":"b25l"}\n{"code":20000000}\n')
+
+        requests = []
+        original = httpx.AsyncClient
+        def transport(**options):
+            return original(transport=httpx.MockTransport(synthesize), **options)
+
+        with patch.object(httpx, "AsyncClient", side_effect=transport):
+            for setting, expected in [("", "zh_male_shaonianzixin_uranus_bigtts"), (" other ", "other")]:
+                with patch.dict(os.environ, {"TTS_API_KEY": "test", "TTS_RESOURCE_ID": "seed-tts-2.0",
+                                             "TTS_SPEAKER": setting}):
+                    self.assertEqual(app.tts_speaker(), expected)
+                    for pcm in (False, True):
+                        response = client.post("/api/v1/tts", json={"text": "诶，我在。", "pcm": pcm})
+                        self.assertEqual(response.status_code, 200)
+                    self.assertEqual(requests[-2:], [(expected, "mp3"), (expected, "pcm")])
 
     def test_tts_reports_failure_before_audio_headers(self):
         with patch.dict(os.environ, {"TTS_API_KEY": ""}):

@@ -140,7 +140,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "通过胸前摄像头描述环境";
@@ -165,7 +165,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 22;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "连接局域网内的 TOVA 空间服务，发送你选择分析的画面和问题。";
 				INFOPLIST_KEY_NSCameraUsageDescription = "通过胸前摄像头描述环境";

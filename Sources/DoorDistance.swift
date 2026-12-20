@@ -156,13 +156,14 @@ struct DoorObservations {
         }
         guard options.count <= 1 else { return Self.ambiguous }
         guard let target = options.first, let meters = target.meters else { return Self.unavailable }
-        let calibrated = stepLength.flatMap { (0.25...1.3).contains($0) ? $0 : nil }
-        let length = calibrated ?? 0.65
-        let steps = max(1, Int((Double(meters) / length).rounded()))
+        guard meters.isFinite, (0.4...5.0).contains(meters) else { return Self.unavailable }
+        let calibrated = StepLength.centimeters(stepLength)
+        let length = calibrated ?? StepLength.standard
+        let steps = StepLength.steps(horizontalMeters: Double(meters), centimeters: length)
         let side = target.x < 0.38 ? "左前方" : target.x > 0.62 ? "右前方" : "前方"
         let distance = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), meters)
         let basis = calibrated == nil ? "暂按每步" : "按你设置的每步"
-        return "\(side)的门口，水平直线距离约 \(distance) 米。\(basis) \(Int((length * 100).rounded())) 厘米估算，约 \(steps) 步。"
+        return "\(side)的门口，水平直线距离约 \(distance) 米。\(basis) \(length) 厘米估算，约 \(steps) 步。"
     }
 }
 
@@ -270,7 +271,7 @@ final class DoorDistance {
     }
 
     func answer(for question: String, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> String {
-        let length = UserDefaults.standard.object(forKey: "stepLengthMeters") as? Double
+        let length = UserDefaults.standard.object(forKey: StepLength.key) as? Double
         return observations.answer(for: question, now: now, stepLength: length)
     }
 

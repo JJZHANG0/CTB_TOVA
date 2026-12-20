@@ -30,3 +30,6 @@ __pycache__/
 /CTB-TOVA-rebuild.bundle
 /TOVA 周例会议纪要.docx
 /项目资料文件/
+
+# Local production assets, papers and competition deliverables
+/outputs/

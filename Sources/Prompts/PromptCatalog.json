@@ -1,1102 +1,1130 @@
 {
   "guide0": {
     "text": "欢迎使用托瓦。你可以通过声音了解镜头前的物体、方向和距离变化。",
-    "recording": "dc8c41d8aa2c141d32b08b5a481d5fa590ea45f755f3d08bb68e16eb073e7249"
+    "recording": "8c746ceebe7c199553a0e816233857e0a7dcfb012d9d337b311aa1ce6edeba4f"
   },
   "guide1": {
     "text": "手机可以横放或竖放。固定在胸前，屏幕贴近身体，后置摄像头朝正前方。",
-    "recording": "851a6432252512d4c237b39b09acc3d71b5fc4bf1bc8469f6f75a8cfbde9c510"
+    "recording": "55c98781fc4d16a3baa2fed6c2f629b2ecce09c25c6dc1baac9b9435912fb4ac"
   },
   "guide2": {
     "text": "空间感知需要摄像头权限。请在系统提示中选择允许。",
-    "recording": "0f9341d383f593f7f42e786bc21ba956472b733a94a8fcc0999ff383568e8aa3"
+    "recording": "4a795e9289d8494edc699b05c03387c14bca6f0122eaab3e613a1c933f863bad"
   },
   "guide3": {
     "text": "语音待命会使用麦克风。可以说，托瓦，前面有什么？",
-    "recording": "71d15e4eb90564b71590cdafd5026eedc03671825415464b8d45d3b2537567c5"
+    "recording": "d507f1cf301779029662c1da10f0341bf49d30a49825a09c7d9a4892039021bd"
   },
   "guide4": {
     "text": "请允许语音识别，以便在设备上识别普通话唤醒词和指令。",
-    "recording": "f22ac3e4f37c54a9fa7af08000e5cd6437091e9b225a55da2e93083713631d9c"
+    "recording": "4b5827b03435541c61b576b53962e93b37df5e51c90847d1e253221ae83f191c"
   },
   "guide5": {
     "text": "手机可以横放或竖放。固定在胸前，屏幕贴近身体，后置摄像头朝正前方。确认镜头没有被衣物或支架挡住。",
-    "recording": "af2479c6ce703386617924e036874ef9d17cd567fc9ecb50c0c5b89f746e6622"
+    "recording": "4cdcdd8c4534eccece97a2e1d6a32a69051ec10ea5fdb89ea7b8ed14fa4cb8de"
   },
   "guide6": {
     "text": "开启语音待命。需要帮忙时，先说托瓦，听到回应后说出问题。",
-    "recording": "3ba09dd451f344639f51a692fdd88c1499a6042969fcab8be2bd75971816b033"
+    "recording": "e2e89dcce29a8e860ba3d12115bebbab3735aea4c2ddd8f8b349e53d58ef9902"
   },
   "guide7": {
     "text": "诶，我在。",
-    "recording": "e632df3a8d72a9792e5443b06a68d1a156603bd2603b008fb7e361e8be752d0d"
+    "recording": "bce9eb3db663306e5625758485b7d5b451f4e4240964a5d90254783258b020c1"
   },
   "guide8": {
     "text": "空间描述已开启。你想找什么？可以说，托瓦，找椅子，也可以直接听周围的情况。",
-    "recording": "9f9b84a984af258c1e4efbf7f4975b98278f044b89c0df91cffb11364f9f35bb"
+    "recording": "d314e055cb2237c0d924196e60c442c57f0e5026a3e9d9fa6acc1983f82bbe6b"
   },
   "guide9": {
     "text": "空间描述已关闭",
-    "recording": "7ff12c1d9dd859020d3c293795b201d29e52f960dce88d5c3a5f9f2488ddc097"
+    "recording": "d6ede626593321bbe2ee8e64e2050290bd45c326cf59f1b6094e3fa618e5e857"
   },
   "guide10": {
     "text": "暂时没有可用的实时画面",
-    "recording": "c245656cf96f5b23283e3da80fdd9f3b1bc671069f575f66c27431d5750ad071"
+    "recording": "081c4ef64eae3119d88db2ad6ce366814f448c6d5a4508338fdaf2f488f8a921"
   },
   "guide11": {
     "text": "当前无法可靠判断附近是否有台阶",
-    "recording": "f33a5ae9ff9915017a3c30667c46e1efb022b34030023094137b79ef57076e36"
+    "recording": "3aa5e281a5973dc7a78550f779bcbec39c7ba501ada8fd726eae2a3e98226c11"
   },
   "welcome": {
     "text": "你好，主人，我在听。你可以直接说想了解什么。",
-    "recording": "0dcc30fe9850616e041fff471380ccc4125fe2a584273f89d7bfba0b6dc6de2f"
+    "recording": "95bb516aad842a87469a26e74128f3d414024f324c7dc91e024f5368cd053da0"
   },
   "pairedWelcome": {
     "text": "你好，主人，我在听。开启感知时，我会把关键画面和朗读文字发给空间服务。",
-    "recording": "f2c81faa5b32ec7a863ed1c2976216cea92c602a910af43bf38fcd08681f4e63"
+    "recording": "baaf5d3e67ba1ff6bbcaedb2de3b5f83714641ae086820b6c3f742af2b4b08f5"
   },
   "voicePermissions": {
     "text": "使用语音唤醒，需要允许麦克风和语音识别。请在系统提示中选择允许。",
-    "recording": "e1a16b3af7ac813f23c5c13e9035ab62a6b74a85137d1a9884181eac6dc2af5c"
+    "recording": "c0e19bd6ccd39b3c699f6b005fc1be0ae66ecef15cc04d1ecdb538b73be6d589"
   },
   "standbyDisabled": {
     "text": "语音待命已关闭。可以点按说出问题。",
-    "recording": "8e902f390d9917419c29b9d9662ab90c5294b8b5251c694baae6c93ebf6fab96"
+    "recording": "f1836af2cff1a7553dafbcd7d5801f201dd24a61eb332c9bfcd89f9b3783b738"
   },
   "started": {
     "text": "空间感知已开启。",
-    "recording": "3514feb9b862337a3516053d637515029ddf948c09808ce0e505283a27fabbcd"
+    "recording": "bff8a63e0240da489ef27a784d145efcddcec69812f11c4b2ebc5bbb941a5225"
   },
   "paused": {
     "text": "空间感知已暂停。",
-    "recording": "429ff9fbe321202f0c3d969dc6eae1074610eb3c55eb84d77c79993773ee6abc"
+    "recording": "747b95521636b2c9892cf1ba853ed14cd59fbc2af2ebdbdb0621aaafe7d71306"
   },
   "ended": {
     "text": "空间感知已结束。",
-    "recording": "46562f79408ba367c80c16ec91b82e8ecde61fef8c50be2574f2c82bb8b3bee2"
+    "recording": "03862384f73f4a4dfcaf5d2f0c1aeaa338280b8adb3f1a46fbde9815ebb12acf"
   },
   "looking": {
     "text": "正在查看前方。",
-    "recording": "17a4b875b1f7757a0bc03220664284206c01a93459c612af0b859741499e635e"
+    "recording": "d5f43810b82d8f1c0922dc7a8946e430041cacc7503e665a0dde26a97a8b4409"
   },
   "waiting": {
     "text": "正在等待摄像头画面。",
-    "recording": "802c1b0c31a38ad2f252573b4228dd30af50b2d353f404ca19645658d6672cb2"
+    "recording": "787df6043e16530990e8ac273b4f8b0ebcae3f3f2c3166250de0902e28c95f98"
   },
   "cameraUnavailable": {
     "text": "摄像头暂时不可用。",
-    "recording": "18295b3d3ad38e9dda61436ba396074daee6858907b40fb80898062265401402"
+    "recording": "8cd52acc58ecc035bb18fce6c0d1308d692f120c4cb752ae8a8797dd9267f46f"
   },
   "cameraPermission": {
     "text": "请在系统设置中允许摄像头访问",
-    "recording": "158d7ad23d1b050db9ef41b09a99622deb38ada6cc43e1290cc53a7b342256c1"
+    "recording": "35ef7e1b273a15db413d7a14c6bb382f751ce8dc521de63706313c5e93a1bfdb"
   },
   "narrationOn": {
     "text": "已开启自动描述",
-    "recording": "805e0721c0eadde42eb92b73189d74723440c383b2967629db64112829885ba1"
+    "recording": "a99e6baf88bcb372c3f9088426116f40296d5de8be27f25aa8a9de575ff4ab54"
   },
   "narrationOff": {
     "text": "已关闭自动描述，仍可提问",
-    "recording": "92dcb738fc75861fb04c7f8f6afd98b13f9a484588d974d908fc4dfc5722f00d"
+    "recording": "63c415fd8a99b1164463b484d1427e1352d0981e4a31d1f10fea54ddec1da8b7"
   },
   "cloudOn": {
     "text": "在线空间理解已开启。",
-    "recording": "f7ae4f7399f621afb0ad6851247809aee3bd6507c08d8b66d53260fd8b4cca88"
+    "recording": "8ba3efa3bf9596be9532b0153bb47c315c640d6bc78b7c5d85945912763ebaab"
   },
   "cloudOff": {
     "text": "已关闭在线空间理解。",
-    "recording": "27ad1351b32579d93463e61a6a961fdb1d263cdc30b5185356773aba14cc102f"
+    "recording": "c73610d2c53ef754e3954c4e56ba829cf298c869e606a286cddc29f0978ef7c5"
   },
   "setup": {
     "text": "空间服务暂时不可用。",
-    "recording": "1384bfa8ec5ef6f1e076fbf455f62dbb6dcf38c5c4e613e097df63e0ca61ca7b"
+    "recording": "8f480394aec5767f72d0628766a6578dd36779faa0622e481623cc50e3901748"
   },
   "voiceUnavailable": {
     "text": "语音服务暂时不可用，请稍后重试。",
-    "recording": "4fd558af6981c824f6599036e24dc7439f4a0a490fda1cb62de0f4c05401d513"
+    "recording": "33e22da74a9a36bd28221d778a040284d2689aa4f22fc0ca6bbcf3f7cff5d09e"
   },
   "voiceDisabled": {
     "text": "在线朗读已关闭。可以在设置中打开。",
-    "recording": "261957ab9c39e371a0055a867c1d9e94cf961b564a6328c698fced015c2b7397"
+    "recording": "f127b2db15420339ea518eb787bbbcd4b20269aa66a8442c873d3a78de0cf9ae"
   },
   "noObjects": {
     "text": "暂未确认主要物体",
-    "recording": "69749446fd87848a7a734a1e6a5e7a3e7fd3a956bf462c69677e132b37b83fd3"
+    "recording": "caf55dd3be1ced1748c1811efc253e1687c05f46ac0fceab2e5f583c643cb9ae"
   },
   "noPrevious": {
     "text": "暂时没有可重复的描述",
-    "recording": "a1368056b1d4e06591c604b81b8352a80d53e1434aec270ef89303a5e448d2dc"
+    "recording": "481d5bb4a7aeec30511a1c8a0974c7f1923a7667a6f278d72eea531abd372143"
   },
   "noFrame": {
     "text": "还没有可用的实时画面，请确认相机权限并重新提问。",
-    "recording": "744f56052122c7c203377b797876ba881f9d0b2721e5bd0d1ca76d69361c562a"
+    "recording": "85dd8f5d85c3af09a96e4451f35814feaa1fee7598441f825864833fdff3d4d0"
   },
   "queryLimit": {
     "text": "问题较长，请缩短至 200 字以内再提问。",
-    "recording": "f1a3e731fbaa04fdae1e6bccbf5435d939cb7c7cb2a6aee636fefbe4594ee21a"
+    "recording": "1590f138f769fe086ddca9e4a30c6656997b8f45864e91220f9ec982ba8e997e"
   },
   "noSideObjects": {
     "text": "本机暂未识别到该方向的物体。",
-    "recording": "a575880333f7c85a12dd3125a0bad985e4a350987acd764743f6d43fa2aa6a1f"
+    "recording": "0a9cf7795754243648c538f3bb21f2abd1206a684fd660b615a99537a66f1242"
   },
   "unsupported": {
     "text": "目前只能描述本机识别到的物体。",
-    "recording": "69e1b5a0b6c440c2c1e0cb8896bda08eb7b608b6518c97e6e7be7a1cd9523fc1"
+    "recording": "5e778ae0896f0f2d3aaeb06842c27ddc0467bde6c600bd292e59eaf851004e99"
   },
   "noTracking": {
     "text": "设备不支持空间跟踪",
-    "recording": "3e0156592beada0627ef5e146a15dda64234c0ac96120361ab6e45bbac9e87aa"
+    "recording": "3c19ca105c48f060b5ac961ec8353b4dd4ee864a7e41412bda9c6963c6e136cc"
   },
   "cameraPaused": {
     "text": "摄像头已暂停，可重新开启",
-    "recording": "8432f256d349b014b1c4b52c8913311da62ecca01a3fe09c4d404c3fd8a121cb"
+    "recording": "37d9e9d03765bfb2ca455d770958dd113d0d2007daa4f69659bda52791347879"
   },
   "restartCamera": {
     "text": "摄像头不可用，可重新开启",
-    "recording": "1c4134c92d6cb94f60d88708dd034faff39277078520bc20f65369d934c59707"
+    "recording": "22f6fcd18da8a4ff1898990d19537af059e633e47ae03e0fa820e697a876d29a"
   },
   "concise": {
     "text": "已切换为简洁描述",
-    "recording": "8b81e868e2299bdc0b9e7089ddd7ec1854259ed9f69bc6a2ebbab328e9b7b4fe"
+    "recording": "3a8265ffe9d0c10732e85af4b80447d9749a7624ddcc741d9e5c0cb96ec8bab2"
   },
   "standard": {
     "text": "已切换为标准描述",
-    "recording": "fdf404b1f8483dbe2166ef076e1677126867e397a7eeddb5a4c20dccc8f66ad8"
+    "recording": "d45e452bb62441d737ac0a460838240a913f981b4d16c054faacfcd547340b93"
   },
   "detail": {
     "text": "已切换为详细描述",
-    "recording": "a0fd100667118a7cbfdf787fac0de63939828c8ab644e9e00d54850fdf471c55"
+    "recording": "5e2ee00b78fb9af4d04883f4b51cee635db90554c630d2227ba5d8768a62a924"
   },
   "ready": {
     "text": "我在听。",
-    "recording": "e719db701423c765fa3a8117fb40abbd1705026f39a5a8328a30385a09c507b8"
+    "recording": "f47af72739af4e2634b69e189f7df009ea6625c240d213b40702a9a713b42bd8"
   },
   "permissionDenied": {
     "text": "语音唤醒暂不可用。请在系统设置中为托瓦允许麦克风和语音识别。",
-    "recording": "568ab72a9a4d476d26b40ce00d2baf27eb4d7b5ef74a93d1b89dced64f60cafd"
+    "recording": "6ff8ea5145d2997bfbc1203d72b4b2d0e7484ed4e189e3c29e0033b3b19b240b"
   },
   "visualWelcome": {
     "text": "你好，主人，我在听。开启感知时，我会把关键画面发给空间服务。",
-    "recording": "177096a0d42d524d2c1922ce60245ca0c57e7a2103c2cca7fed54f93a7095d72"
+    "recording": "afa7ac8fbd5c63010d4f205acf8e06baeddfa6382378600cde32ee0ac0202353"
   },
   "listeningUnavailable": {
     "text": "暂时没有听到你的声音。可以点按说出问题再试一次。",
-    "recording": "67c4aacaef937489c193279475f3f2cbd6b5eaddd6a1bc6b05cab55c3f67cc2e"
+    "recording": "a54981f861717ee6afaf3785c06c93e17065f89b55f0f2d8ce744de2d3ed6452"
   },
   "notHeard": {
     "text": "未听清，请再试一次",
-    "recording": "46d9e6cee37dd2f67a77ba294cb9adaaa8bc85d19831a8afb54070f0fb481701"
+    "recording": "e82e407f25ebaf52a89f34c10ad3c948234ffbaf3374f3e55fa460dca0e849f4"
   },
   "help": {
     "text": "我说话时，叫我的名字就能打断我。听到回应后，可以问，前面有什么，或者说，帮我找手机。说开启空间感知，我会留意行人灯和车站标识。说安静一点，就会暂停自动播报。",
-    "recording": "89464b4da797d6378da6ded059d14cedc67a31974040e3c62af0716107d5bd16"
+    "recording": "93f06df2c99ce303a27569e40beb660bb757080ca8a0220fc1811d06b84a44c8"
   },
   "uncertainPassage": {
     "text": "当前画面不足以判断能否通行。",
-    "recording": "b875a0ef5fdd622ff7512e3225d970d4fcbb673b08a4164ae975964b9ec05d1e"
+    "recording": "3ef5d9f0540000ff303a00548931a1a39817828d923db119b7dc6fe57a446b0a"
   },
   "unclearAnswer": {
     "text": "当前画面不足以回答这个问题。",
-    "recording": "dc8617339c0781a9ae307727d10b549326ff6909f3a3e1bc15cf7b14172bef91"
+    "recording": "e4c589a76b1180c30dc2cf0656470c8877102f63685f8f4d3363d36f885af199"
   },
   "approachingObject": {
     "text": "你正在靠近前方的障碍物，请留意。",
-    "recording": "6964d59dd5411f54850872e2395661793e69a97d72061182ffd55ece915bde9f"
+    "recording": "f4dc1ebc9ae1d4675b73349becad33b1d9aece4b1726d89bc77bf80dba090599"
   },
   "approachingPerson": {
     "text": "前方有人靠近，请留意。",
-    "recording": "7421d8baf2172658ac84bf30253efd949eda79f31abdc5dfa5cbde3ae34c8428"
+    "recording": "b62ac4002a6d7228da377f6ef4b42dd2a944f523f982b496ce3a1084c230d20b"
   },
   "approachingVehicle": {
     "text": "前方有车辆靠近，请留意。",
-    "recording": "331624330dc58d8a4f53e181267bf417bdaa5acf2da17c233a2ac90903a37d8d"
+    "recording": "f093985e2032568f2dc865d4715fa3174c1e862a3e3e917f8fce240353033d00"
   },
   "analysisUnavailable": {
     "text": "暂时无法分析画面，请稍后再问。",
-    "recording": "df180c749368793622e5c354dde5fbdc5cde25db93e7d9fd4b9ae9d49d20af0b"
+    "recording": "489b56e3e7b4741c8816c97f2513255dbdd2c3f3c51f7957d9ef28b6b593d48a"
   },
   "analysisChanged": {
     "text": "画面分析方式已更改，请重新提问。",
-    "recording": "929eb13ce89a90c58d685fa01ac44759a0abf514197664091df6639ec5c93659"
+    "recording": "1b14aec2606d90b9a89b1b81e715bb3b023dde24f78d1da07219c2619d3af4f7"
   },
   "objectsUnknown": {
     "text": "暂时无法识别画面里的物品。",
-    "recording": "813cdb72137d73d247d770cb401100266ee01be70c09054d7763236da99ebc70"
+    "recording": "6a13091d61028200eee14a41c7a96bb99d44f9e3746140e8ad2833dc15e5b6ef"
   },
   "sideUnknown": {
     "text": "这个方向还没有认出物体。",
-    "recording": "dcf5536419fb26c611faa89c33bd3f356f74417f51343873519be4d721d22149"
+    "recording": "e1440e23a6f45f0b95e6056005c6e99d484abde3f9ed535d4b6d8bbe83d4dbae"
   },
   "offline": {
     "text": "网络未连接，可继续使用本机识别。",
-    "recording": "6445d2e9a20019848bec950936af308b249b1680e94e8af43a6d90f67894a256"
+    "recording": "1fa84a82982a9b50c6ffcc3196059461f36569300ad806d1c3d2a6a80f1a7956"
   },
   "object_person": {
     "text": "人",
-    "recording": "a391b22acb5b79ff56d0a0fa68f6b9f150b36c2310a437d3858362873a501e85"
+    "recording": "4d56a3988f2121c9a65f45be9828582ed125c3ef3817ff1fc0dee0f65b221ef8"
   },
   "object_bicycle": {
     "text": "自行车",
-    "recording": "31b2850986199fe0fde0191970731c18ca7180d8f321e6c5f45c3cec20a51e39"
+    "recording": "33687b2b72719cf4c0f9a67724841a7847f64a1ffe26b0b099bd727073b63f08"
   },
   "object_car": {
     "text": "汽车",
-    "recording": "3c2d0993e46dca215284ff13f661dc54f2b1289a87cab12cdc95dac70ed88167"
+    "recording": "ac694921b6ee7011df91bc5476c01b561b71dbeb9d15a3a8ec969c809a70195b"
   },
   "object_motorcycle": {
     "text": "摩托车",
-    "recording": "a63b62b6b5845a0b7194749113fa26f8fedadc6ea838ee11557117c047c33dd7"
+    "recording": "73c1a82b76bf5149b7da86170449b61a56317010fb654def01b906ab6f1008a6"
   },
   "object_airplane": {
     "text": "飞机",
-    "recording": "3a6f6c4f7b9a8655d03932739ff4c3a4f8753d15fadb6a1ef939dac2abcc3d68"
+    "recording": "6b747148147fd6eb2c51650bb55820a7376f66580611fd8e6e6d7cac0b5b1918"
   },
   "object_bus": {
     "text": "公交车",
-    "recording": "781b79119ac4f8a3f2a92249bffeb8c31497fe8111fe0313ade353b5882c7a50"
+    "recording": "f51798db08715ecf68a7aca9f7928e565684185680f65cc51745910ebcd3028c"
   },
   "object_train": {
     "text": "火车",
-    "recording": "b16846993c3a9a442515e74465047bfbdc3676921974d2829962bd167caeb580"
+    "recording": "a739656a5f0cc347f3765ad311ccff3d8fcfdcd1b92a0143f5f43aaf27d15423"
   },
   "object_truck": {
     "text": "卡车",
-    "recording": "a17d375754f602da9ff20148fb44f53a9831293d86ef44067b0c0ca8d6cb3b67"
+    "recording": "19b4d95fdbedd5628844cdf5f5d1d67590e23f4c1564ede978f1a8b4f3fd16e9"
   },
   "object_boat": {
     "text": "船",
-    "recording": "78085291e6434fc0971ba47cce3b03156805d4a6edf17e24220f8fd06604ee1f"
+    "recording": "0c0710f23f0751e5c08467f3b8924445ff6975d420b2cdda601ede01c7c0035b"
   },
   "object_traffic_light": {
     "text": "信号灯",
-    "recording": "bdc9c6941147324f78a0c08a136348f1bdc529f3642834d358bcf32c1200a3c7"
+    "recording": "5f73f63ac9db6abffb41e7f96e3cfdb73b6be95a2478450fcf06c43e7d3740fd"
   },
   "object_fire_hydrant": {
     "text": "消防栓",
-    "recording": "09763cb878ed307868117d2f8343098b04c1af537924907ff8ca102716ec098b"
+    "recording": "5d62e2607461c9d200671ede3a982889db069312e35b3fb46679a9d4a82935ad"
   },
   "object_stop_sign": {
     "text": "停车标志",
-    "recording": "dcad31e8b4039e9ba5e1f6ad8dae9e56db61b5feb48da72ec2b1fb38cc0f8fed"
+    "recording": "5a0a55d07ac74aea94be5928efdb02b685c838d7f819589e51a875597bb5a207"
   },
   "object_parking_meter": {
     "text": "停车计时器",
-    "recording": "bf284ede2d8d0bb4001c29ed936a10cb659ff76e73ac07a17c31547462b3c06f"
+    "recording": "d711f3265f33d34d0c1c498957e015b7a11167a5e6f00c3883bd043d1a2d1ba4"
   },
   "object_bench": {
     "text": "长椅",
-    "recording": "fca85eefe215f61bdd4ec569f98f6e1aa7d0a3d793bcf6f19834fa9a26d84053"
+    "recording": "57a72399b70830fe34ffe3d19948d63f3a08c5c793c05d084d75024326b59a18"
   },
   "object_bird": {
     "text": "鸟",
-    "recording": "c72dec78777d2705c9b1337cdcac12eb2d91b2447b0dfb66282efe6107989031"
+    "recording": "1ffb556ffe641e3e2bc7907c0f834cde1b255a0da7702f5f869a7133eeffaa9c"
   },
   "object_cat": {
     "text": "猫",
-    "recording": "cf610ac5ca4d43e829558a0e43f5ef17ce25c4a4c32c8a5f03d3ace8a3539010"
+    "recording": "edd80a99a02d5b9b50a7b2e7ddd0610dcc84a80a3993c4197fc5a77a62edacf1"
   },
   "object_dog": {
     "text": "狗",
-    "recording": "2ed2045ad1646af73e5b377e9014a418b24595586dcb66d8378e24d7c8bd5947"
+    "recording": "25d3835874fcd095a2b73d71bca47168a2adda03a533196f2b024b8c83620dd1"
   },
   "object_horse": {
     "text": "马",
-    "recording": "0a90895e8ef179e226164d29c67148a798cb647f05fbcf19dbf7103c1903fd8f"
+    "recording": "85919d03b13c4731fd1b02242ca0aa1a8b8522516d8ddf6ab517904301438f1f"
   },
   "object_sheep": {
     "text": "羊",
-    "recording": "a472230a5b674ddf823ecd52f94a58b7a14e1118a7b033f93b1f854e272a2371"
+    "recording": "723530257a561e3635a4fc0bd6d5fc5a36580a851a5478c7daa88a264fc2a936"
   },
   "object_cow": {
     "text": "牛",
-    "recording": "626c5c9c31342e423fa4ba4ff58aa9480fa121d3b88866ad296c544d9ed2b693"
+    "recording": "f636add515da86a6de87982fa5dccbc98a73e5c182d0ee6fc263c64ebb447921"
   },
   "object_elephant": {
     "text": "大象",
-    "recording": "54d3dfa9585d9461798bc377db88251856f8d22177862a850e5572c7ac9ac3f9"
+    "recording": "0628accbe7df931f512d23064a78c12fde90db6522c1bc277ad60d1075b091a3"
   },
   "object_bear": {
     "text": "熊",
-    "recording": "25cebbbcc79e1dd66a5137e350c1b8c5d0b3584c389c1cd431b14b7391f611c8"
+    "recording": "5faf0fa76561aecc16afe9613e0b0b1f9789e0b208f24b930d06d886933e4cf5"
   },
   "object_zebra": {
     "text": "斑马",
-    "recording": "5bd3ef35dab24103d50cc557e5792ceb59e623e78757e6e0504bc778b0effbfe"
+    "recording": "1c3880000f16af21a99aac4ec1fea0592dd079b12a39c76ae35eabf16d2eac2c"
   },
   "object_giraffe": {
     "text": "长颈鹿",
-    "recording": "81bde562e0e796d116e3370986ac1e4cfe49056ebb08a53c7007c01793a9785a"
+    "recording": "9896ff69d96e775f3bb7f6b79a7c20f142340bcbae64eb460179cfd657415c17"
   },
   "object_backpack": {
     "text": "背包",
-    "recording": "86c626049db12642c3d4506911e5666fdfa2654e81ae220d8436195774c33dfd"
+    "recording": "8ec641c25c8643c36d98634bea95d52a6eef13629071d053de9ae983c5aad5ce"
   },
   "object_umbrella": {
     "text": "雨伞",
-    "recording": "6cdf5008a05abdcc2301551893d032cfcff20471a7f4305edb735c70afa55a0c"
+    "recording": "ad1337fc527716669c4b16e9b8c64085d07dc8b7a13e725518183cc106f742fc"
   },
   "object_handbag": {
     "text": "手提包",
-    "recording": "242510e6d6fc1de1821a52816a277be32b0f1bcca3a945bfa030593f13507c67"
+    "recording": "2b98d5b2726f4137e06375d8a61c3012fd059963d80c9a35eef6b5fac6beb741"
   },
   "object_tie": {
     "text": "领带",
-    "recording": "cab0422570f64c710fabf7b89c3c146769e730ec8bf4284f73e5d13097be5f48"
+    "recording": "71e6503eab3f99264286acf36fe1d31a6c7a493ba96ba23e95ba054fe2583b5a"
   },
   "object_suitcase": {
     "text": "行李箱",
-    "recording": "e3836695853c8d88f8c48ea3016a4c663c92003b8f0a86a74ee798c8f0902bae"
+    "recording": "e7807cd16f231ea65b782a697fe67e27dc653bde632781fd6c01fe67b96a72cf"
   },
   "object_frisbee": {
     "text": "飞盘",
-    "recording": "1d489c00c55bbf27cee788bb21932b847f1643bc5d5a1cf047c5e2f593c33195"
+    "recording": "13db0a2eac0dd84ba9f0d5828386f0130fbd737398a854020907af34178b2c53"
   },
   "object_skis": {
     "text": "滑雪板",
-    "recording": "5b22e8d7ce8e7894c735dee71233881d1bc5310ed5b624efb3975243dd8c1ded"
+    "recording": "56fcb1e222fd0a8cc7fe87bb844fc530dac408f63002d2baef6164c7b6b8de1e"
   },
   "object_snowboard": {
     "text": "单板滑雪板",
-    "recording": "f2860928fa7500bf2178239ac2c69c2e18f527f4c7c92f7587be6986c0c9a6f5"
+    "recording": "d85edd0b8300527a4599eaa8a036196ccaa53f10bc87e355ca9ef4e0d648ff27"
   },
   "object_sports_ball": {
     "text": "球",
-    "recording": "9f439cecf957978a4021479fc9b61f033a6d0c85fa2402fe66851a2f3c620db5"
+    "recording": "45b79bf4b6479c3d81fe02e72711cde184d58f127f9054d527ad073194830d8d"
   },
   "object_kite": {
     "text": "风筝",
-    "recording": "4c2c50d32c96879ea7e885b23980814b3ebf3b409eec6ae5dcff4041b3be5004"
+    "recording": "b5c30175033e1bf8f29ebbff8584c5315294631ed28d409dcd52692bd0ce238d"
   },
   "object_baseball_bat": {
     "text": "棒球棒",
-    "recording": "53b628ed092eb803bc70d7065096ac007e08a702ca415ac892b66b1279003292"
+    "recording": "c914e1bf7e2359ceda440ee5335b2a704331e2fcc690d65b284eeed78cf82a87"
   },
   "object_baseball_glove": {
     "text": "棒球手套",
-    "recording": "219ce1b14fe46212d1f70c372c80b3d657167cdd3b7139f56a88834115f8a820"
+    "recording": "52dda7885ddc06f867de0843b8bf8c8f3a1613c11935d6f72153f7db74679155"
   },
   "object_skateboard": {
     "text": "滑板",
-    "recording": "de9de314ca70f0f515b7ef65092a4566816f5b019581c8a912b54ad8e42fbb12"
+    "recording": "ba9839d0d8e12cefee8a4894926230e3247271e4efc757b0cb5540c1ec971f6c"
   },
   "object_surfboard": {
     "text": "冲浪板",
-    "recording": "be718b35e940ee7cbb0b33fd6bc5de0019fee3d0ec3b2e4eb6e01a48f54cf7a2"
+    "recording": "0de8b535af9692346448753357f5aa60175e40d3d31440b8696a7b108490b122"
   },
   "object_tennis_racket": {
     "text": "网球拍",
-    "recording": "969b77b152dd971f20c782f1a51bffa49e6f6d6ca843d8797573f0162c1ec367"
+    "recording": "3a97c94d6f5743612c356dfceb6a7b3fbd33f0240ea9a310404fa63b9bf2c55f"
   },
   "object_bottle": {
     "text": "瓶子",
-    "recording": "3cf8b18314029e528ff09c8a89d2a43820e8081bfbe67f5815cb24c829c74f21"
+    "recording": "e4eaf07fe6cc113ee4b8cfa7373c0fb9bc7d6597ee90f8a680bd7d9edd2b94e8"
   },
   "object_wine_glass": {
     "text": "高脚杯",
-    "recording": "a369b895711e50fe532f621c5521b72f284eb599b39a74f581fb49da9b6b6ab3"
+    "recording": "ee3bcf8ed57860bbd4f64a3bb86c40d5d3982c589272709fecbf8b337b18832c"
   },
   "object_cup": {
     "text": "杯子",
-    "recording": "d7e71c23dab98a96970b90bc0023310782cd1cf6c6fe777e4f9e6abfdf652940"
+    "recording": "f6acacbc7597512c975acbcf4af8f8b0f207de2a3406b9803f0551ae1d51d1bb"
   },
   "object_fork": {
     "text": "叉子",
-    "recording": "621545471d3dc4b360926c6d2067497bfb3938dbbe74a86a1aef8ee126b72336"
+    "recording": "8ea4ad58ff6569478f7d63af074dc61612e9a2eca74487261563b3b362145e4e"
   },
   "object_knife": {
     "text": "刀",
-    "recording": "efe6434b0b88847a1fe92b5d33cb8ffdeb8327d48bb09720148074a8f311bc6a"
+    "recording": "a09c284e6f2ef558e6f1ead036934f398e90b12de1055a226e05b3d808048473"
   },
   "object_spoon": {
     "text": "勺子",
-    "recording": "5e2db5310d78e710111201d262960537ce3cb283c949906fb979ddb937d22535"
+    "recording": "1e7edbd00f234a06920189c0e9e298bb26689d1e60c29b06af752e105a54f348"
   },
   "object_bowl": {
     "text": "碗",
-    "recording": "de6055ed4c8633ddfe0f548f1a6e3138f994e17b81471641051bb94c639c3b30"
+    "recording": "109f1a5ef91480f6058fa6c64f64911143e29580e0d2ade6d91f574c3f6f18b1"
   },
   "object_banana": {
     "text": "香蕉",
-    "recording": "bc7fd4e364bb2ed51677ded6266330b1b10a1f6f0e36982fd6b0262f1483ea54"
+    "recording": "b0cc9fec8d209c9f53b63d06b96a45dc51f085bbdab8d3c965c9a98b2eb45d52"
   },
   "object_apple": {
     "text": "苹果",
-    "recording": "5a57d4e0b07c6d1061f03054b667d3a4d5598f80460f09f2946ecf730fb905b9"
+    "recording": "83fc8f4d4008d1f79870f03bfbe7e7a88bc863bda65909dce03fcbfb912abcbc"
   },
   "object_sandwich": {
     "text": "三明治",
-    "recording": "31c46e36d1b4121c416436b2c3bb8cc2c0128685b2efe04b65d1a4af5ec891c6"
+    "recording": "c13accd4476d521139bbc9454109755ad89d550f2c86267a87e935857626bb23"
   },
   "object_orange": {
     "text": "橙子",
-    "recording": "c2dad3b3bf325b7b0635b16d9ee9b0d7c7360e653dad880e58a2034684f678ea"
+    "recording": "6a44ada953970788d0253d4de9b58882215d75f82679022ab78afb2a95846f06"
   },
   "object_broccoli": {
     "text": "西兰花",
-    "recording": "f89d6d15f6aef9ac16257a9aa1809b92142cdda8f290001a68509001873cb42c"
+    "recording": "4910356951c22a8319748cb01bc5b90b01bcd95023780c9c8852451f033267dc"
   },
   "object_carrot": {
     "text": "胡萝卜",
-    "recording": "153fad1be54a86b3407e175cc701ce8f2ad440ee47865288777f95608115e282"
+    "recording": "bbee46d006d1afaeb30a33c6abb5340274665ac13065c969b2c2149450e5154e"
   },
   "object_hot_dog": {
     "text": "热狗",
-    "recording": "f7c498d9cb060e19d51a29e8c0494761f7746988cacccf372121116f7648e55c"
+    "recording": "b8218a4617b5a77577107395e99c0eaf46cb84a4ebebd4dfdbf01dde6fbfb816"
   },
   "object_pizza": {
     "text": "披萨",
-    "recording": "d6bfa6902c3788d88cb3c2d321f32c575e2f405925686802b91f5e1fbda5b902"
+    "recording": "e477777ef5bb7d71d40b8f566855bf479d5ed5e8871ed24202690357d0ebe99c"
   },
   "object_donut": {
     "text": "甜甜圈",
-    "recording": "a4f6fc0a8755e53e2eb8339dc73893afee545225ecd64f31434e8eaad89910eb"
+    "recording": "06f46c07c0467712717a74ad885a6660f9d633620f229d49f4bccb852da63b55"
   },
   "object_cake": {
     "text": "蛋糕",
-    "recording": "4e10edec509caa4f0a89db73e85cce978163c896455e90cf588c6b5fe10e761f"
+    "recording": "5dd609d1e1e72833eaed45b364f4dbe79d73f2f367741f61730342cba029346f"
   },
   "object_chair": {
     "text": "椅子",
-    "recording": "2fbbcbbbda322635af4b600a9cce3f3600d6e0e1b101ca31f7b7edf2ebe62a10"
+    "recording": "f15546ba3305556e08bd038119819d3364a907beb023c7019187072014d531d5"
   },
   "object_couch": {
     "text": "沙发",
-    "recording": "a86d63f45fdf007aca67c0e285445cc438d4e31ce26a33a7bad12eafddacf883"
+    "recording": "1046a324e86e3078c8266fc5bbe0715bce437bd0ff1d2fd9e1ac6ad164a918fa"
   },
   "object_potted_plant": {
     "text": "盆栽",
-    "recording": "8b61b5f87b13c149d94186d38e30bbb74c9a1a309d9e49c8eb777f91da1e152d"
+    "recording": "04f6277bc433d7c2e0b6fecb1904d6a865051efed4ae18f2af5a5283aeae00d4"
   },
   "object_bed": {
     "text": "床",
-    "recording": "2139c4b9ae2b036bc23f1951d10d40d61fff7ed2dda96fdb57f7097cb22a5013"
+    "recording": "9c35f51fd5b1242920dbed8d8f26f69365c8016b1ab89825ea9429345885215a"
   },
   "object_dining_table": {
     "text": "桌子",
-    "recording": "1796074b63f9cf486b96d268b6eea1adb01f04b06a4cbb3fee11db662632a5ba"
+    "recording": "eaa9f407ae2772401762449ae32af34d36414f32833ae0ee61074687919cc6e3"
   },
   "object_toilet": {
     "text": "马桶",
-    "recording": "409ae62a629d9550d94cd113487b03d1db1221b00114f53afee6cc97e74dff6f"
+    "recording": "b7a41c549961a9cd8cda0411e81eebb6654bcc69b8aa0f570b864d7b7aa3c862"
   },
   "object_tv": {
     "text": "电视",
-    "recording": "9e90358d491956fc39f3dc52f916dc8839d9c520b313ab4f65a5880875da2482"
+    "recording": "0bfcd0c0373da196fed072277b7a299311a49ae6c5bce934ba06ee32ef0b53b1"
   },
   "object_laptop": {
     "text": "笔记本电脑",
-    "recording": "f94336b59f848b137b0aca948fe4c155c84213c862894cea6c6bc0623e1b3c6d"
+    "recording": "4e9d3af4af26108a7122bbb15ee429f2cb135fe5ffa4d51c29c88fb74fb51f67"
   },
   "object_mouse": {
     "text": "鼠标",
-    "recording": "51b93c3d6868ace1978186cf17a1e299767e1dd5cd387f5cb0af58b8b90f2951"
+    "recording": "6f7d2cb6587a52785ce0488ab51db249d4b07e61d85758101d7e1b79ccd9e5a4"
   },
   "object_remote": {
     "text": "遥控器",
-    "recording": "89116236fac36f092269a0360c96e9017829abe0cb9c0e538340bbaca3e58b25"
+    "recording": "dc8b56c40e9f2d8695fbd5945ce8eee23d050495025195b15bb3bce0b02998cf"
   },
   "object_keyboard": {
     "text": "键盘",
-    "recording": "641b25cbd9d8297f6d8d015b870ebcdd7311773400d00c122ff5d171ec603fbc"
+    "recording": "1468292d12649a2795cabef3471c2594e15b8b6e92ef7f76501abaa769e1df53"
   },
   "object_cell_phone": {
     "text": "手机",
-    "recording": "ffc49d45d77ae2bc47452c20db1e106958bc0a94e904e6321a43eef00a7ae569"
+    "recording": "18610147438a7538283e10114a50c0eb265d783209c2db10cfc9bc788cdda641"
   },
   "object_microwave": {
     "text": "微波炉",
-    "recording": "938e7280ae9e8b2f76d98b627a494c93104810fae41eb299669633b05d552dd8"
+    "recording": "36f9a5badbf5b044febaea85efaf6e4792681bee49c4ac83e62d4b13477ba554"
   },
   "object_oven": {
     "text": "烤箱",
-    "recording": "8011c51171f7bf9750fe00b35c30208b852fe4fb674abafade123f0bc6acfa6a"
+    "recording": "38d193d49482386625288c840c5788a8d6c7337228a07ef2f9aef88c0689d13a"
   },
   "object_toaster": {
     "text": "烤面包机",
-    "recording": "159f270bc6139a3201c23f14288553fc59e7f4a7f10a0e1b20d56bf5fe3f9874"
+    "recording": "e322aba8b2978a95fe3e5550dbe445663db9dd7890e1268dec2cf3a334c6b547"
   },
   "object_sink": {
     "text": "水槽",
-    "recording": "770cf9bc71299d044ae7cd679b9a2b6ff4cc3df0160d5f929b26fa698a7c0a22"
+    "recording": "6e4d58dfcd0938ea5cd149434a6e1d905e6540c88f47c4f0a74a9f1669174f11"
   },
   "object_refrigerator": {
     "text": "冰箱",
-    "recording": "b5a77d9a7259b74dafb66d0ad0fbdf5d54db8e88cb68296ffb0b1077191d1f01"
+    "recording": "a741aad4fd49c619c1392a209501c77748c3a9733bd5d4ee0c168f778f56712e"
   },
   "object_book": {
     "text": "书",
-    "recording": "6d3737fbefb9a818acf27b09a2ff6fde4ce602babec6903c03a4de0750c8a86a"
+    "recording": "7739a803eccb5e8e17baac343da637e85f336505d95cbaee88a55d528ce239ab"
   },
   "object_clock": {
     "text": "钟",
-    "recording": "493c7801295a9ec30f8cea88c33f5af0ab477fb97c42501ee0b4d2b318163f84"
+    "recording": "096bcd6c1f60075f84ad5d6ad370f9c0ed0fb2a72f220f73381c756564bac00e"
   },
   "object_vase": {
     "text": "花瓶",
-    "recording": "1bb3222ce3a98ec727b68fd007d0ff23c6c1aee5b741556cbc6c075d9d073856"
+    "recording": "d8ce48bd53c25f4551246b566e4f348abed6da22cf5fde52bff10f81e0fbde5a"
   },
   "object_scissors": {
     "text": "剪刀",
-    "recording": "816f06916f57955e834e095a71db3dc4972cb09f97ef46c235427719c894758d"
+    "recording": "1efa6c9fe860029a55b0ea12dfb76763856112b7e5ccf8ae59e9e67328b97013"
   },
   "object_teddy_bear": {
     "text": "玩具熊",
-    "recording": "1057f08885234bb33ebd2e55f9c235c0417c227def131756fd4d62688d0049a5"
+    "recording": "8236d36eb202472e2c90f7a1246a2f2065f92511d0fb68cfac4d9cbfcbac8236"
   },
   "object_hair_drier": {
     "text": "吹风机",
-    "recording": "3f81ed129a8ecde6dbd9bc4f5b0e23910afba36a597d52f75ba940ae3fefc8a1"
+    "recording": "fee22adb4baffb5e29d662e89c3acdacd0fc51de83fffdb6030f46145cadb675"
   },
   "object_toothbrush": {
     "text": "牙刷",
-    "recording": "4ee9d0fda3f2615a4b0ae26ea6b974b7c9c2eee387021bbe81cd03b6fd87cb48"
+    "recording": "23a9b1125c76c5782d8e04a35c805485328fba181b677a34c3ef7fc7bc678c6f"
   },
   "object_unclassified": {
     "text": "物体",
-    "recording": "2c1dcc7e7b24af8d0810aad21ca6140ae92ff6eec5f9661dca51fe7458b5c1ec"
+    "recording": "0c970af7bdc109de92b7e2cdcb4f930d08a8179ed381c0ac52f6fee9484e73a5"
   },
   "atLeft": {
     "text": "镜头左侧可能有",
-    "recording": "40ca9c438eb7f3fee3c474fadce87014a81c5f997732c656f6fa0fd6e4cb4bbc"
+    "recording": "7c014f7bdaa1d7a840d467a4238f92377ee2ce979af1a542bfd51e0c90825032"
   },
   "atRight": {
     "text": "镜头右侧可能有",
-    "recording": "a98ebac364faae5cdd0f38e5d9f52d045d83f3b3478bfa934da99f5ea4b35634"
+    "recording": "8879a8cc8b88961c89e23e3dd4f0d458f91b073c3bd354dc94d4c5f9e865f48d"
   },
   "atFront": {
     "text": "镜头前方可能有",
-    "recording": "0f5573350b4fc4285dbc2baef62c637f7f144deb74a3f7dc316d7bb5b643187f"
+    "recording": "6bef75e041422368e26cd8ac782b6da3c706f0dcace4d5d21e500048644321a2"
   },
   "targetMissing": {
     "text": "当前画面暂未找到",
-    "recording": "8de4cf80d06e012479cba60e6f9f60e7879fa74418d39a781caaf30ea8589401"
+    "recording": "068bd5891fa586ce28e853c10b160f15715e3c9bc5ebec1807eb6750a61fcdb7"
   },
   "targetMissingGeneric": {
     "text": "当前画面暂未找到要寻找的物品。",
-    "recording": "c83327a0a2aeaefffd66a89e44488725abf3fce9808567e61bbe569c30f11d16"
+    "recording": "e2217d392c826b0e27830fe2cd091e56ceaf9132615b0df0f5d37e67c26ad276"
   },
   "inferredInside": {
     "text": "可能位于室内",
-    "recording": "67a3ab2dbbefb951f63f7011997dfb3bcfd6f633744cba8c77813a995941d084"
+    "recording": "1c9df2fa3a9f090175c06a826ef0e7bcd2df765db2368505f936bcee390417d2"
   },
   "inferredOutside": {
     "text": "可能位于室外",
-    "recording": "080178b5f722df502b60364f7abbb5df8e37aea4dae6267d8a3bda931d9b76ac"
+    "recording": "56785ed116a94758260802c3b2c46b10f0aaf5a8cc041d2f829d0fd8e6682046"
   },
   "selectedInside": {
     "text": "当前场景为室内",
-    "recording": "5bd867f62313953fda50357111c45650bb979bdc582826fcb3a80dfa88a504a5"
+    "recording": "ba0416ec357259bf1007d55cc5494012b42c4497914a935fd19cd6fb2a51cc76"
   },
   "selectedOutside": {
     "text": "当前场景为室外",
-    "recording": "1bf535f28ada11d124d5a48f763dffeccc2f557aa6bf8c0c2e38a3acc2a50495"
+    "recording": "be7c5c9d03a0c73d4c8d8a7ea80f3daf0c5ac6a0a57d162637dcb423634534b4"
   },
   "meters_2": {
     "text": "约 0.2 米",
-    "recording": "3788057d657d7780ef61b7887424f627509f2039f3b90c58ac0bfca85b13b0a5"
+    "recording": "3beb46e54864a9471543a321b6f56d5496f8ccc0025b5809fb7e1928b0428d7e"
+  },
+  "meters_3": {
+    "text": "约 0.3 米",
+    "recording": "ea4a974c7e68f91622ca0e85e9e2c524c728ddec22740900079feef1117647ef"
   },
   "meters_4": {
     "text": "约 0.4 米",
-    "recording": "d69a449fcfe1c4331d68acc4abedf3b76ee3c950741f6ed0a70e3a0eef0762a9"
+    "recording": "f8061d5a30d3bca5b5190a6e7dd0acb3721344723d3e02968990dc1cf00719a3"
   },
   "meters_6": {
     "text": "约 0.6 米",
-    "recording": "7ba060f2f8daf804d885eadce0ce1592060bfbbcea1feedd0914748933d56e33"
+    "recording": "23f4aab7074b10f4e89d73c78b0f4ea14920f995f1cba09c832a1b730fa3a89f"
   },
   "meters_8": {
     "text": "约 0.8 米",
-    "recording": "5c2ebc89a9ea10e62029697960729a703fade53848764429d5876a8700b33d55"
+    "recording": "1f664620218c24604d3044a93f3ac658003b951b6c5cf412879427bcf619ece1"
   },
   "meters_10": {
     "text": "约 1.0 米",
-    "recording": "d9d9ca1bfedc2ebf4343dac72576f2f97ad2ba4aaadbe00a4e95b790825c5b3d"
+    "recording": "c92ef167fd7f9f4f36aae7fdef53365ce749e80ee4e91a718040c6ed4f3fbe7b"
   },
   "meters_12": {
     "text": "约 1.2 米",
-    "recording": "6a900073898bf2b3fbe40ad1967b29934226864e25058b589752a231c9399fa4"
+    "recording": "e4314df451ccd5cf2df6375bc592a25e0370e26d90cc8e8e830d1dbbbf6144be"
   },
   "meters_14": {
     "text": "约 1.4 米",
-    "recording": "63c433e5362fa331b61d4c9930bb857d89dacfb4a6fd0180e9e6b4ec878f969c"
+    "recording": "1deea501902b77d84cff174b7d2c58ecb6f43fae571387de1ba2796f9139b631"
   },
   "meters_16": {
     "text": "约 1.6 米",
-    "recording": "69552a415823469d3eaa5147f3bb30e8438b0847ddebc9593192ad25eceb20e3"
+    "recording": "9abcc5bf40e640173cebae9a39d7360f2c90240ab15ad266349c52a2250afcda"
   },
   "meters_18": {
     "text": "约 1.8 米",
-    "recording": "a94a4b8bd830037456a19cd5316d068dde285a77e899b8a01213e781ab0088e6"
+    "recording": "d51680bf646920533d0bedfdd5175e6bdb8efa0e904a1b71609eca2d063e89a2"
   },
   "meters_20": {
     "text": "约 2.0 米",
-    "recording": "8400cce88f94da73e562b3a6baf4e012427df9c14600c7ceba74fbdb514bb4c7"
+    "recording": "dbc4d49c027b3f1775608b2958f7e384040f0c74e93711d12c559f7abc92a0b2"
   },
   "meters_22": {
     "text": "约 2.2 米",
-    "recording": "0027c1cd36ec74a8d529c742432ea67671a64f410ce705147512941975321d0d"
+    "recording": "c22b755f56862d0284c5d0cf037403e5ff39aafd147528468647fd187cd2e32e"
   },
   "meters_24": {
     "text": "约 2.4 米",
-    "recording": "5ef9079576d19372dd6656c7cccbb0c92894cd1c14ce880d2f973a19ee449f6f"
+    "recording": "890a936190af8845eafe609b3ed91c43cabbfa0c4266ed3fe6ba20e25d1b2d15"
   },
   "meters_26": {
     "text": "约 2.6 米",
-    "recording": "af58e1446aa78650b1d6745c604c7f9434844f8d91dc42fb71cec7ae3700047d"
+    "recording": "395c72a683e27c3a1f304bc728660962c1709023016cb0c28f4ba9983232018e"
   },
   "meters_28": {
     "text": "约 2.8 米",
-    "recording": "21cf1bca692096d3c02e1035bb17137ea3b06a4a924b625a5e21afe0e667fd64"
+    "recording": "02703823a30154e2caba5fc9f22e1a2b57097fb842816bcb043d91c3475d84a8"
   },
   "meters_30": {
     "text": "约 3.0 米",
-    "recording": "b8c295aef19e4aaac028f76b13031282dc75a3973ea8d85ebae27139562e85aa"
+    "recording": "cff008e1962fb8326d1ead2b0211083b9cfd2cc3dce8207e570968784e9ef439"
   },
   "meters_32": {
     "text": "约 3.2 米",
-    "recording": "537d2d67ea889a0fabbc017e301e517fbc749d7d14a440aa90c73c088e5d918f"
+    "recording": "f4e0fc65c4e9141dcf4fca943320cc62d5aa158bfeeecbb299499761a3376d8f"
   },
   "meters_34": {
     "text": "约 3.4 米",
-    "recording": "0acec1d01461af8d83b3a8c5fb0e60c7a5b53cdb4b570f2b8bc5661da8ec9d13"
+    "recording": "2427c319eb6fee6d2fa07e0c47daf4c34792f5ac9fbbc33fb4ca46362fd1b50d"
   },
   "meters_36": {
     "text": "约 3.6 米",
-    "recording": "270cb0f966715c1e66bfcb6369188048384d3c3cbeaa463bc574b4d65f60c901"
+    "recording": "08628245a049d5490a130a1fde5db197a6f1494c37c84ffe7f933071690cecb1"
   },
   "meters_38": {
     "text": "约 3.8 米",
-    "recording": "86d70f0af8976a8ab493a56fad4f4e6e9aab701ed5cd7f6b13916667aa9b1118"
+    "recording": "d4c4ebe04acafc7aef746d5616a7fbc8558c83919643b4078b3ec17cae55de6e"
   },
   "meters_40": {
     "text": "约 4.0 米",
-    "recording": "7b4bdda2fbac1ede254bd8e3b104cd2a7c2de3b87d3ede198d48f904dfd147f3"
+    "recording": "02f8c6d32658209ab4d499de2a6a14f5d291509b12bcdf3567f97959d412bc90"
   },
   "meters_42": {
     "text": "约 4.2 米",
-    "recording": "406b70e49c14f3d8e061021cb25ae454bc51dcf4ed5e160f1eff672407b18b0f"
+    "recording": "51b34dbcff976f3e3af5f7bf243912b56b1c1f45950e2224aa756e73761ef1a9"
   },
   "meters_44": {
     "text": "约 4.4 米",
-    "recording": "4d1ac07f6ade926989a67ed350c9cc210c16db9299df2c9ed4142741ba51fe31"
+    "recording": "ed54c89057894ba74d5b588552e6d751fa4b2ccaec24353e0a3d8bbc1e8503fe"
   },
   "meters_46": {
     "text": "约 4.6 米",
-    "recording": "061cf142642b260ab4406346277d73a6843d7932c974cb567e0f7b0eb14b873f"
+    "recording": "f6596bf0f9d330c5d8a6f868a6dd6c3d3e9b0a38cb75f47c3c75f6f1722d5131"
   },
   "meters_48": {
     "text": "约 4.8 米",
-    "recording": "e57d4ab2672c1eb6e22dd08f043878899bd59bf05c9a28bc00d961b6932af26f"
+    "recording": "e17e5ad1c1a25cc466368c7194eba424a867fa7e05edb4cb677cab009d7764cd"
   },
   "meters_50": {
     "text": "约 5.0 米",
-    "recording": "891ca2b74bebebdc0464ec30eca87222f7bc8a8e50859ff69f172ac90b3e7d4d"
+    "recording": "21f526f32b20b9c42e70ab7da4d1c07ad4a66099468e3e32c5064df443ec95c6"
   },
   "signalExpired": {
     "text": "行人信号可能已经变化，当前灯色和读数需要重新确认。",
-    "recording": "7ff2fbc77bb05ca74c544e607ec283523520df9ab4d277801ea13a7e796064ca"
+    "recording": "6c7eeb32ac0e38542aa3caf6b8bb83f5d14a85552d05765b3a9f95b3c086d833"
   },
   "askDestination": {
     "text": "主人，你想去哪儿？",
-    "recording": "b8cecc4480a6aedfdb83b832c01629afde6f48aa10485d4c718f278df68ffdf6"
+    "recording": "158777b2d06f5bec5e739a627777d9a3cd2ac0e2e7c3035406040c824493ea59"
   },
   "uncertainDirection": {
     "text": "还看不清通往目的地的方向。",
-    "recording": "f4268414b0d6a3248cb21c09dac5f4dd314ec4655c79bbaee824cc289f36be24"
+    "recording": "f59f08d83522e9c774af9ebd82f34266e5601ef943700edcc5966c3611df6740"
   },
   "openingLook": {
     "text": "好，主人，我来看看。",
-    "recording": "37d65d555df781a4f211c8546b04b46efb9a6d29d431380513cdf6fe4b620958"
+    "recording": "a8382e565649bc5ec902c33f2f128d459ce6ab135f6e61ee771198841bc1e302"
   },
   "chatOffline": {
     "text": "我在。现在连不上聊天服务，还是可以帮你看周围。",
-    "recording": "4f6f90a0d54670ec45f736ed29757c863eeb9719b5d983a179afdf646823c0be"
+    "recording": "0fc68c191fe824b6ba533840965613469b7a16c57504561da60996d33a09f78c"
   },
   "chatDisabled": {
     "text": "在线聊天已关闭。你可以在空间服务与隐私里打开。",
-    "recording": "34097255a0ddeefb622e05be8a21a9d42d0b742c5d209956d8d0e852ed68a8a0"
+    "recording": "a098d74f610dab758a913b9dcb129721a675f7da3d8d6f3f5ff77ed3dbd74c2f"
   },
   "chatHello": {
     "text": "我在呢，主人。想聊点什么？",
-    "recording": "56698181792d8bb76103971217fc44cb26285379eee6ca54b3a2f39fb346e1ab"
+    "recording": "79e60a877fa4f8904bf4cd824e78de71e36665f570a098b47586bf018fb06986"
   },
   "chatListening": {
     "text": "嗯，我在。",
-    "recording": "8fba78a772af43873ffce6ddb7a124292993fdbc75d6f7eb93c608dc716be929"
+    "recording": "3b930200f3f73838b001fa9d6284b3796ec8a4f697781013d1659e8e7aafeaf7"
   },
   "chatThanks": {
     "text": "不客气，主人。",
-    "recording": "4c666d328d0d3d0f7c6218c7e2c50233a7cba52504556f0b96a219f79061b12a"
+    "recording": "3d628f158b5fa4a59afd30dc85805ba8c26a271027cb204998203b4de7010b5a"
   },
   "askItem": {
     "text": "好呀，你想找什么物品？",
-    "recording": "39004b061d905c4601135f5293172c7218ae797bcd1e4b96455f9116577c1f9a"
+    "recording": "7c2629199e141f21ea198a5a629255d71522bf1645d56312457d709a97406293"
   },
   "doorUnknown": {
     "text": "还没可靠测到门口的距离。请把镜头对准整扇门和两侧门框。",
-    "recording": "8d1c4e6c6d8e5780a01fdea032779409b7251cd2d48381cc502771e261425a19"
+    "recording": "acd25e9f44ebbe19dc1e4952c9bb9624def3f9151365a874f38f84175d07378f"
   },
   "doorWhich": {
     "text": "画面里有不止一扇门。你指的是哪一扇？",
-    "recording": "bce3e16e407e1b6fd1868227cdd3e3a391a84a1944437c967c2b2badcf2ab84f"
+    "recording": "460dfabceed654ac9311bee97495007a32cd14eaec30e74bbc324108334cda33"
   },
   "centerMeasured": {
     "text": "镜头中心测距",
-    "recording": "b8bb793dcaf504f6a6c686912742700a7b7ed0279db43b2c11426fe8e7d8c5e8"
+    "recording": "825fa0f76ecfb3bad1d76764576bcd5d4ae0b53954dbf969178a2f9c3eaaf38a"
   },
   "quickLeftPerson": {
     "text": "左边可能有人",
-    "recording": "8f7fd6d6e122ff16e8beeb590a465580872a812fae2a283c4cfc425d6a7dd03c"
+    "recording": "f1122f936bb64ccac86e5b19f00ddf84fbd452a57f74a2231ee27f8baaf04e39"
   },
   "quickLeftBike": {
     "text": "左边可能有自行车",
-    "recording": "6e482cfe3973e8d772f771b3b1cb6b409d4c2e8dc14daf8f3963fc010553c56d"
+    "recording": "f638e98ad18fa9edd62f6bd429ab8c8d71cbae4809d0737153e51a43c7c34463"
   },
   "quickLeftCar": {
     "text": "左边可能有汽车",
-    "recording": "89fb1b9239276755e7409e947f77cf1c5179d6198e4f33ff845077eac550d255"
+    "recording": "ecaee1f20481a4a9374fc468ff90ba949d3079fbc3c724715c57b680ab4f805b"
   },
   "quickLeftCup": {
     "text": "左边可能有杯子",
-    "recording": "25fe95fc90061f513669fb339a6928041f2299807ec55411a0849fe905783fa0"
+    "recording": "2f19091a2a4b84ac702829d186229a40fc000ecbe230059ead8b5ab6cb68e3d1"
   },
   "quickLeftBottle": {
     "text": "左边可能有瓶子",
-    "recording": "a569b80871dc923e536c37b36c28f6b138105f1a74a363962ef008e3dc38453b"
+    "recording": "f42c9c471382be22c321263ca8474e1c763c76ef336851173392538a850b5840"
   },
   "quickLeftChair": {
     "text": "左边可能有椅子",
-    "recording": "fb48adefd397b24d4be539e0653a301698b216fb8c0cb8c4ff5489d403db7eaf"
+    "recording": "48487e8c324e2a6449945ea1eac52f8341a617248b78468ae0d44b0a55b922bc"
   },
   "quickLeftSofa": {
     "text": "左边可能有沙发",
-    "recording": "19b9f72fe52c49a67ed1e78d1a8b00fc0d95c5249182449e5eb9c7f23acd806b"
+    "recording": "dfcb967f82ce2eec9cbc0ea4929c6e5331653f5c07f4cb991041822ab43100d1"
   },
   "quickLeftDesk": {
     "text": "左边可能有桌子",
-    "recording": "43cbe6ad4fd7ec992961fe321563464663ed569459d4eeb81ec528339f1d0c83"
+    "recording": "4db91d0ab7b990b2623176988c5294f8cd2b274044a0504c7980067a28a5cf1d"
   },
   "quickLeftPhone": {
     "text": "左边可能有手机",
-    "recording": "bc8befe0cecd9fee610c5b4f25bc348099ed4012f7905d71a6800d67568670f0"
+    "recording": "57e419aec004c7e4838d96c107b2f5cd972c7af5fff844aa96b38c6655b1ed06"
   },
   "quickLeftLaptop": {
     "text": "左边可能有笔记本电脑",
-    "recording": "5e3335714dd2064fe95a77a171a263a4bfb5e73d80d568a7f15bf560ad04ee37"
+    "recording": "d7a4b8f918d706617c57c94251e907b1b842fa99b97201dba16835abc5edc865"
   },
   "quickLeftBed": {
     "text": "左边可能有床",
-    "recording": "716eccf60359618cb54697f80ccebcf421776c1b103ba5e0cde758416c99faef"
+    "recording": "cf6b8563d9f5a82324cecd9a984355142efc2225278551ec03aad653eba894c0"
   },
   "quickLeftKeyboard": {
     "text": "左边可能有键盘",
-    "recording": "dda95b8efae5dd0a30f141c2bb23b62482443fb728525a21fe8fe236c9380e2e"
+    "recording": "bc18201e2263c1f4394635327603af0caa47c884328335c48709d405f25a5cfe"
   },
   "quickFrontPerson": {
     "text": "前方可能有人",
-    "recording": "72eb2590b3c0cbc0d07d5711ce76ea8dcc373e477b284feb9bedd69d2bb8244e"
+    "recording": "7ca16c8093d797f3658c9a5ca9a2b13ad3f0b0ea22e7a94d42528c503c3b78c1"
   },
   "quickFrontBike": {
     "text": "前方可能有自行车",
-    "recording": "8dfbdb439a26cd5c99472cf0e4123082fe470ad73c4f9f8de9c932a59a344869"
+    "recording": "ab93cd5faf19e8112db8712ce68327e81d288e6437c886ccb10088f5f3a238b4"
   },
   "quickFrontCar": {
     "text": "前方可能有汽车",
-    "recording": "f0e2870349afda40fd07e154dd62968be13f949af7899afed6973c82cc7bcc63"
+    "recording": "6cdd147d3475ef22a9a1ec8b9187cc81128b0303cf8adf2cddb20a0ee9b9f337"
   },
   "quickFrontCup": {
     "text": "前方可能有杯子",
-    "recording": "b56fbc7aa573fb5245ca3afe1c6ee87c4d1b121ec8f61a4dec75e27e7b919542"
+    "recording": "da0311916e05cc530b634916b9d1938a1f67ab63faf5807710bb5e32d772a25d"
   },
   "quickFrontBottle": {
     "text": "前方可能有瓶子",
-    "recording": "0b37daf2786b56da832645a67bc79eec6c73f7bffe430a9478e61f29ad0046b1"
+    "recording": "a8f54975d745ea83c97787289b2335dbc518477d63601b0a759be368521a73c0"
   },
   "quickFrontChair": {
     "text": "前方可能有椅子",
-    "recording": "e0d73d81a3d53fe090436513a5c4fe7e992e564ade6f6fb9d44aef0da2105403"
+    "recording": "e0e6a4c1fec8f1c560015280f33d126a47e064c2b3a119e9f0e606a1cb6fe956"
   },
   "quickFrontSofa": {
     "text": "前方可能有沙发",
-    "recording": "ab8b0022e02a5dd15691cb009a1e08f77bc3edb21ce49ce2bdd2523bc9f9ee54"
+    "recording": "fcaa430458ab5c1ee77536193df2eca0c9885d924148e910c7fbd504eac3fd4b"
   },
   "quickFrontDesk": {
     "text": "前方可能有桌子",
-    "recording": "77e5dd6034e660ecff6fe2dc5c6d1a53d1cd14177af27efd0051051c025eb1e9"
+    "recording": "651df0f329f5eb4cb44e27fc240a6e90b4499ce2af53834624fd89651cf20918"
   },
   "quickFrontPhone": {
     "text": "前方可能有手机",
-    "recording": "cf016e8ea06c70c0df39772107f1ebbc4a74e0630fab99591895aef9a64cace0"
+    "recording": "efc413ec1b8b79c22a78a8659b0b83e1d5ac538bc980ccc7899826b5f044ef12"
   },
   "quickFrontLaptop": {
     "text": "前方可能有笔记本电脑",
-    "recording": "5e40100c22c2d1ae3a3e368364b49ec3092c5c51d15626e28d9c20c05dc78d8d"
+    "recording": "ed2c0e7076aa38b8581ad0a8633c9c73e8554c6feaf1eb9d2b8cc3419d8ebd8a"
   },
   "quickFrontBed": {
     "text": "前方可能有床",
-    "recording": "515995aaff9282e44996deeeb2b01b9c2f397f8e40ba75458435b23347654310"
+    "recording": "b83c4ae3c4ccd746cae1308dca824c37c690b5dad55ce51b8c7a9e7415121054"
   },
   "quickFrontKeyboard": {
     "text": "前方可能有键盘",
-    "recording": "e86d16ab86309ba3b14836ab1248bd278278adc77c2c4cf0a43e91dfd35ac9d6"
+    "recording": "daf7755dd568dfcba91f8fd2352fc1633aedcc70ad20698dcfdfbf74c4e7f64f"
   },
   "quickRightPerson": {
     "text": "右边可能有人",
-    "recording": "13e756d743f2d0cd267b2b0509570cd07507a0e713f30422b98df1f401d2db99"
+    "recording": "9bbbd584fd58fc9ee4b55dbef7d10c850e627200819ab9430f4b0cba4c58fe9e"
   },
   "quickRightBike": {
     "text": "右边可能有自行车",
-    "recording": "b4503cd0c1f4a8fbc8161851ec199e63e554da3ed8fabf620f88a1fdad849b00"
+    "recording": "7ce4d2c623b6d362c5af4a4fe66afa31a0586079214f264b23e960e806eca0a4"
   },
   "quickRightCar": {
     "text": "右边可能有汽车",
-    "recording": "2d36e0597858ae1c5df1e0b0b7124f8552b7d233c4aaa201045919c0b191dad2"
+    "recording": "0c350f43b58a1aa20a745af848a528e6ec6e8e5857c538beee4b614c01666112"
   },
   "quickRightCup": {
     "text": "右边可能有杯子",
-    "recording": "61ca99b3e2f4651f2633ef7f7e17ce16720b2b286e554ff4332491bb34275cb7"
+    "recording": "920e8b6974de7eddcea06b0c51e6bc35ae1c856f28fd3b908f82d614dfbaa8f5"
   },
   "quickRightBottle": {
     "text": "右边可能有瓶子",
-    "recording": "d0e5743365fbe21f72839fdb520b2beb48287e9a4fc0814f7622d0694a7b7138"
+    "recording": "4eb57677ed21785ffa54b83de552e53637c80e286001d2575979a694b54c4812"
   },
   "quickRightChair": {
     "text": "右边可能有椅子",
-    "recording": "bf0d0fd1c901eb17c8bae0174bd2e91f90abcd971ab8b2e8bc6f596006066375"
+    "recording": "96bf62dce126ffd0070ce154d3b50d2007663486cdeee3ad1d3b409e05bb8169"
   },
   "quickRightSofa": {
     "text": "右边可能有沙发",
-    "recording": "040a42112eb085a4feda3da770ce7b47871c9a89ad6c7dfed462ad383057427d"
+    "recording": "017465e9ab02a15cbe366919b2d590268b27163c79af8db9535a7b4c303b2f1c"
   },
   "quickRightDesk": {
     "text": "右边可能有桌子",
-    "recording": "ec9e45ff612592bb1544a2dfc4b226e7d89c8272540243b06a211b9c85f22048"
+    "recording": "733c85a0c6c45a864aa0b96a7651691798066a4e3dac3fb195e2aab157a3c817"
   },
   "quickRightPhone": {
     "text": "右边可能有手机",
-    "recording": "cb03b4cbb535bf01a0680b36391ea56f413a83bba21da89764b7713ec0b4ca15"
+    "recording": "2358508c22c130c0392da35a7f98e9b9cdd44698464455d7860d03510ec65f82"
   },
   "quickRightLaptop": {
     "text": "右边可能有笔记本电脑",
-    "recording": "4b2e0db77eec32bb35660a68e45b39f04207f513a6cb34983ee3875138ecaeb5"
+    "recording": "0f41647b962ff29e44a96198d607b8fde1b955f18fa812e1c8785ded36270f4b"
   },
   "quickRightBed": {
     "text": "右边可能有床",
-    "recording": "c6a390a8f87561f81c4529ac16e908e463d15f65177f2825fbed80720a6e2c86"
+    "recording": "1ccb8c2e3be33231ddac274a7a0d9dc63765885185f97a28822c838313817eaa"
   },
   "quickRightKeyboard": {
     "text": "右边可能有键盘",
-    "recording": "3d7096aa2879a6ed991c9e449d31623edfcd3f40918d68748781143821d2dac7"
+    "recording": "4c4754cbe9471f0413646bd2fe1a302cb537a0dcdbfb59f8e0491be40d7a100c"
   },
   "doorFront": {
     "text": "前方的门口，水平直线距离",
-    "recording": "2d28aa38d2ce1bf1c43635baf0655c1a25515c75a018bbd79e708abe12104d0c"
+    "recording": "84d9e3326eda5f793eb9615338895cacdef5144f49387f5c0e9e75a66e0a7894"
   },
   "doorLeft": {
     "text": "左前方的门口，水平直线距离",
-    "recording": "f628b11f876babb0435d54cc4079858bee384e843de6d67a46c1c6653e2e12a3"
+    "recording": "7fcab42ed1a742d572945d8346dc5ca015f55dbf5dfc2cb8fbbcbafcc2def2f9"
   },
   "doorRight": {
     "text": "右前方的门口，水平直线距离",
-    "recording": "cf7df399935b2130c2ed22fe548f6a61d2331cfd8c2c086d03bff25a9bf5b71c"
+    "recording": "e2a18c292853d86da826404533ab65c4c85a3645b00f64325cd2d2d675ff4962"
   },
   "stepAssumed": {
     "text": "暂按每步 65 厘米估算",
-    "recording": "c79e43bcc3deee0b3f0fc4c32cc3a77d2fbc5381f27b80704f40df19fba0d75a"
+    "recording": "602f705f577c973d5a7a2eb87792aec44209fa2136f52cf26a7812b3fd3a2f73"
   },
   "stepPersonal": {
     "text": "按你设置的步长估算",
-    "recording": "4179dcad77b91372b010b7dbe3e14adfc7931ad01a97bafcb54ff863898053fb"
+    "recording": "b3e8e13652a3e8efd6dea0aa5bed6b97b9ad4c8e23648423e18733fe058cee3b"
   },
   "meters_5": {
     "text": "约 0.5 米",
-    "recording": "893c5c5bab3edf1db27affaca7373f1479b0c02742d964aee5f933db221b0afb"
+    "recording": "7825ba7fcf7b514cdc4c1d58006057fa31b1d47175ab735881972f38b92c6f08"
   },
   "meters_7": {
     "text": "约 0.7 米",
-    "recording": "a15a185f7fb5a923d29de1440d3f9d40874b619fa32b3cb0b3e4b72c4cf182b8"
+    "recording": "a1974d7b59e53de73a85583ec9f79e0faa40d7d346c2976d867c3bcdc632e0a0"
   },
   "meters_9": {
     "text": "约 0.9 米",
-    "recording": "7c2d5e023d0e765e417fedb5dfc5edde457e1b3519b0d9bb8aadaf892888fc20"
+    "recording": "a66b3c8f7b1329d9d44831b007b77b561ee8f9631f53737e8642b7e9b9a6f86d"
   },
   "meters_11": {
     "text": "约 1.1 米",
-    "recording": "626e085e2b37eaab549e7bdc3f35a6d7d72e0ef9dad4aed267cc277044a85d77"
+    "recording": "853ef93e9b932c50800150275359680cfef3aad8963e7b407f744cfb35379401"
   },
   "meters_13": {
     "text": "约 1.3 米",
-    "recording": "a15fcd83380537e847a8fa5c0ff1c1a8b1c411970dd2ed09836eefe4eafbd2d4"
+    "recording": "efabd3e6370d5ce74b6b9bee5680856963363bbc27f6016d6231260c6796fe39"
   },
   "meters_15": {
     "text": "约 1.5 米",
-    "recording": "1f9cee8ec3c3ca774506e491ff5b550e39b9f4f7cffe4ded749a2cd8f4497743"
+    "recording": "162df62ff18eafa559e13c72a1567e41771f905b258f1801b71ea2d643fa46a1"
   },
   "meters_17": {
     "text": "约 1.7 米",
-    "recording": "b42201ace7f527d9166b24457fe762b6ece8d75a9b6cbf4b12118c11b3ccd4a4"
+    "recording": "ebc40619afb0a41e6cf1925a231c3101458eee53078d4e0899bf9f9d404e086a"
   },
   "meters_19": {
     "text": "约 1.9 米",
-    "recording": "950a882124104a7bff39c39e5666bdc1f179e73b9f52461eb5f7960669c5c34b"
+    "recording": "3cae4f278fcbdef26181d3e682e792063fef152dcb9bbd8c1e9c2b01986cfda7"
   },
   "meters_21": {
     "text": "约 2.1 米",
-    "recording": "3725c813b12b26ef45a61f91a6cdae9aa26b58cdf21a0efaa788204dc6542d66"
+    "recording": "f65d1e3eb4c409df3d8c0823c21767a6baaf99c96599d221690c5507d01801df"
   },
   "meters_23": {
     "text": "约 2.3 米",
-    "recording": "831261d2ec98a1884ace083a1db42f82942994dd46677bd34d0355e42495e784"
+    "recording": "255803d649895e1efbe76c43108f1016065b153f2b2a89a4e37f3848550f7007"
   },
   "meters_25": {
     "text": "约 2.5 米",
-    "recording": "6113ec0011fbfc522ca1c5a9177f7a14286a5827af788957b97be2b8fa7c308d"
+    "recording": "86d78a798360b0d5dbdcac69b51c356a13b456b3b5bf603822e2d34f8ca26ab8"
   },
   "meters_27": {
     "text": "约 2.7 米",
-    "recording": "9cd45aab16aea4ddefd547b20ab5949c3125206eb221f829837fe233af157c1e"
+    "recording": "13dd66e3dc26fad674af101b197239ada400d6e1877880717335d2c46e7c1903"
   },
   "meters_29": {
     "text": "约 2.9 米",
-    "recording": "113730b75b8ac56d72a3a643dd0bfaf2cee96970db7623aaafca7e7b7364c5f1"
+    "recording": "4961eb33b38a27c36e404622f1a971031fe1aa3cfe87968a9991c6dcfbf60c98"
   },
   "meters_31": {
     "text": "约 3.1 米",
-    "recording": "ebef7800960769492d8aa8505f4679add8c5f65efd665ee50b92ea236ce9827f"
+    "recording": "586188327983d25c28aee7a0badac436b4bde3f43e34f1f27dc1b2352b823cc6"
   },
   "meters_33": {
     "text": "约 3.3 米",
-    "recording": "e0737a43484a89dcda7f5b342f3a55c272f4da0a3527e7bca2960d57f7d9d2e1"
+    "recording": "85b3a97a7d50e1fcb055d389657e1056c7c5050117e96857f0b1db2aab244b6f"
   },
   "meters_35": {
     "text": "约 3.5 米",
-    "recording": "2b4c664a0706845903700602aa9725cea24006cbc57a48c4e84f4b52ef949f16"
+    "recording": "028980defad62bc49b253efc9e35c05a0a1e42574c34706cd9ea91412b2d7455"
   },
   "meters_37": {
     "text": "约 3.7 米",
-    "recording": "228e84e334ab033bcf1692207dc934f4a1c121c2d256a88ce79217dcbb9e313a"
+    "recording": "fa047398591b2108386c2d7a1d3015f73a0171ff102642436bb75a088337d0f7"
   },
   "meters_39": {
     "text": "约 3.9 米",
-    "recording": "41a4f1df84e0acc262d304433bc2ce5f76cdf37a8d9cd6530edf2557f8f193b0"
+    "recording": "7c6ff2226ae8fbbfe4164adc01f354205da9e1a920f3176d5eec54dea1973faf"
   },
   "meters_41": {
     "text": "约 4.1 米",
-    "recording": "f269a3e1471c142cd6bb0d1f3d93ca7d592dd0c0e46f4f5c20bdc293b2e234e0"
+    "recording": "fe947d4f37cdffb085f02299f1450c3e57d97f17b2ea2ab2779a4655b6c98f52"
   },
   "meters_43": {
     "text": "约 4.3 米",
-    "recording": "53c894006cf7d9501c599e587948a84e8993333f7b4deaa3e478f1c5306ff3a1"
+    "recording": "49cc1b481289eaaa2a9c768f64657dea95ab1ddc284b424d4c6012ac0244cd66"
   },
   "meters_45": {
     "text": "约 4.5 米",
-    "recording": "8ee74f81e7f732dd4f53374cae70efebfe6311cb422eeecdeacf8c0129164ed9"
+    "recording": "fd34834b9f4ff90aa4f7d7e745ae6472d79f20f56b012169a1192f77883fe41f"
   },
   "meters_47": {
     "text": "约 4.7 米",
-    "recording": "c0f6a048d518b18055632b31ef551600501cb83825a4225cdc4f6321cd792e66"
+    "recording": "3cc18ef50669b8e5765c9864437b1f593e0e22991eee48b81802b87f97a34552"
   },
   "meters_49": {
     "text": "约 4.9 米",
-    "recording": "2a8195b69ac03eb0f2cba4ab28158ddfe9dd97f1978e145143695f2180db240a"
+    "recording": "14e059b4fdab03493d69dd5bad3e6eb8755cc925f9524504b1aa5683f653f6ec"
   },
   "steps_1": {
     "text": "约 1 步",
-    "recording": "d4ecbd11599a24d113a6b8c0551831fca28ffba12d8d59cbb250033786f39e26"
+    "recording": "30effb6156a9adae44e8909358649d0d920dc36463aa1ea9a896616a9ffb1d37"
   },
   "steps_2": {
     "text": "约 2 步",
-    "recording": "518a8917fb9b4e72fbe8ba119d19b67577b90d6d451100f2c39d0e6a24246e38"
+    "recording": "d48bc2f3db2e099cd2a00e5f9949ae8be46749d17ae54e34fdf19326662d2c4d"
   },
   "steps_3": {
     "text": "约 3 步",
-    "recording": "b1aea8ac12ce933c3095d32ef14145f4839ed2c3bc9de91cf7c50a3cd190a255"
+    "recording": "d00e4cbdc935fdc934699c6d7c8f5c92ff9ddf0cc928d1c73ca57a5ad52a7fa6"
   },
   "steps_4": {
     "text": "约 4 步",
-    "recording": "8b816916eeb0274f31b947b7139de6331decf318de019f1a017f1ea5a55ac4a8"
+    "recording": "8b2cbe50ae6626567ba3636a8f263cfb319da194487977f86d3956bcb07eda9d"
   },
   "steps_5": {
     "text": "约 5 步",
-    "recording": "f44100ee45a09cd77f5f89f8824698df73864e5c7814fa2da24ba5a67ace0e46"
+    "recording": "79058954583e3863a2cbd985d5cf3be8c1c058c6d058c6a72316ab901ef327df"
   },
   "steps_6": {
     "text": "约 6 步",
-    "recording": "43d2b0e2f08619fdcbd3164187c8686229d7328e1181e4b346acb5b4a75deb39"
+    "recording": "e88b5deb927272b00d9437fcebf6f744ec39292b3ffe2e43e633f21d8edd62f1"
   },
   "steps_7": {
     "text": "约 7 步",
-    "recording": "32af4237cc6d331848bbbfce13268a80ecaa903bf367611349b5b78a42a621d1"
+    "recording": "bf410b7078074c96f47dea4e894bb6eedba2560917322b95c78ac37b661459db"
   },
   "steps_8": {
     "text": "约 8 步",
-    "recording": "35e112b161b9060c35f4a0b1bf720d791ad0866658a4b876c181006359a25d66"
+    "recording": "8f1f9032b0e72a33d05c77b949386f4f62fe6b1e197a1b8dca58d3bd838e050a"
   },
   "steps_9": {
     "text": "约 9 步",
-    "recording": "3138b61f28b764335f10b742c7774893be31fd1ef778bbaf37166a5f84106461"
+    "recording": "963de82858e95d147fb8b87d8d4aab2d02944bb33fcbf770e205403584cc4bf4"
   },
   "steps_10": {
     "text": "约 10 步",
-    "recording": "c1ca06566cd6918cdc4684f00cfcd73229bb84bc47593088e0b74533e43490bd"
+    "recording": "a667e5590152adea4ced4d0665e88fe8851391de818615fde820debee3dfb729"
   },
   "steps_11": {
     "text": "约 11 步",
-    "recording": "b8a40da75330b3fc91bac2a0f08010ede38a20922b4ebf371c04f00e85ba24ba"
+    "recording": "43bc46a32f3cbd454f50127c607a9da950f40ff48f80e3010d28f5b06fa4fd70"
   },
   "steps_12": {
     "text": "约 12 步",
-    "recording": "cf0cf8d01f37c31d7328c694080bc9f5206f804c78cbbe0a863612b4a12698fa"
+    "recording": "3ba24b77734b06eddabe0f3c61a851d2df56de6d64ee6df6d9c66e0cb11cbc84"
   },
   "steps_13": {
     "text": "约 13 步",
-    "recording": "04769b0019e1ddc34d7bf0fc288663883ed7fcad252594cb6941cb6772b5d578"
+    "recording": "715b3851f57c7524f90a5ea69ba645423ba34fa0c25e17650a7467b99a3332f1"
   },
   "steps_14": {
     "text": "约 14 步",
-    "recording": "4d974efae3f3b405456ad431b41750f5a7732388d9c571e9c01002ceb1402aa5"
+    "recording": "b6463bc7674b713f97218c2ad53613023bdb5fddcdfbd6bd68594e04ca03ffad"
   },
   "steps_15": {
     "text": "约 15 步",
-    "recording": "d3c9228c4a1fa3dce72544c60133d00c53789f888c20ee0379db5c4fc955fa65"
+    "recording": "456d9ce96eb42f46176362ba817da48ccf45aa068846fd455d2fee6edb72baf7"
   },
   "steps_16": {
     "text": "约 16 步",
-    "recording": "c7a82f3b1ea141a0bf98e517604a57af157322721cdfb686d4a817de22d0b9c7"
+    "recording": "306adbb28cd92889a18550a1fd3b222744b078bb6c0c270361b8ae19ce0f7f59"
   },
   "steps_17": {
     "text": "约 17 步",
-    "recording": "9e45036ae2e9a9ebb03400642c1145100bd6b222d3e55bcc0742faeb985c6364"
+    "recording": "4675b59f0465dcb9bbb0dbaaf7c7f9f7ea2f928cedabb908dc9fa67aac2389dd"
   },
   "steps_18": {
     "text": "约 18 步",
-    "recording": "d05f3e13ded96d262ec581503cb0cb5dcee1538ec6ce0055bcb11884482a7692"
+    "recording": "ee62d3dbb816342293b6ce4144d86dba0c8fcb04845fcb82d694d75560cdb969"
   },
   "steps_19": {
     "text": "约 19 步",
-    "recording": "3c8bfdb1802191e3f990f5d1391d1dca0e8386d0df4d5873d47c820601769888"
+    "recording": "62287b2e2623306ea37f3d5bf4624a1bb1ecba4197536b785f95c4c42d65ab1e"
   },
   "steps_20": {
     "text": "约 20 步",
-    "recording": "c9c1a5b2605e7b42b3ed81c91e4d96ebe5ed83af36334f64a868a22b1bf348f2"
+    "recording": "1fac1024ac7c17ebc90abab4de1722a47e4c68acf240b04f931f9c8358e4942f"
   },
   "trafficCue": {
     "text": "画面里有交通信号提示。",
-    "recording": "3cc987eb3c35d6f84045f30923a03ae5c167650f181d9939fab437475a5d7002"
+    "recording": "01577245a67a124936aac90da9a27bef8ec0a08ae903efdfd8d29dc116deca96"
   },
   "transitCue": {
     "text": "画面里有公共交通标识。",
-    "recording": "cc85c42b93ac7b25f94bfec7103a6334fe9468919051a447a77946352a3326f1"
+    "recording": "7a85b70cdfe3385b48792a6e83a949b99185091dd24b3f2003b3b714c188c4ef"
   },
   "busCue": {
     "text": "画面里有公交站牌。",
-    "recording": "f56a3c1b94b2d3e2126d2c2fd59adf182f236abff065fee6527f8635759121c1"
+    "recording": "499ed74bcf2292bdd8844138f80a9e6faf87ace10e4762c5cfaeacc9ba5b6b25"
   },
   "metroCue": {
     "text": "画面里有地铁导向牌。",
-    "recording": "c02f8c0c524892c1fabf00de0afff7a34b3bfe0e86056a6678ccf91a95fdd920"
+    "recording": "de4e041b139d50b73b90c16a7f81e4b8cbfd38fc3be95dad5857711cb10f2221"
   },
   "ticketCue": {
     "text": "画面里有售票处标识。",
-    "recording": "af8f06d41fdceec1684d7eec2fb8dfceada0c25f526c95856fed816b593cacf0"
+    "recording": "a2605784da6e6aeaecd12fd51da84cd81e42b7a3bc8d71145e6d9063fc3f288a"
+  },
+  "depthClosed": {
+    "text": "深度画面已关闭。",
+    "recording": "447b42c1a6463d0682cc8f2ea6db9bab987ce4f0a67b7c82bcec06f3784d8c3b"
+  },
+  "depthUnsupported": {
+    "text": "这台设备不支持深度测量。",
+    "recording": "fc48fdb351d2fe0eb9d05608afffe2805f80c561de495a084942485bcc211f4b"
+  },
+  "depthUncertain": {
+    "text": "暂时没有可靠读数，请对准要测量的表面。",
+    "recording": "ce0a515c948ede11629c1645ac897eab158c1ebca8b08dd2864bf23af95dee8d"
+  },
+  "touchLocked": {
+    "text": "已开启锁屏防误触。",
+    "recording": "ff7012c017b4054c5f8a5d551eb5f9e75f1f02f0fa9b17cca8c57c8312c344e0"
+  },
+  "touchUnlocked": {
+    "text": "已解除防误触。",
+    "recording": "9d0e1910bc7f0466b6396ae870cb2e819a70ce1c678b901564ddffd38fa5147b"
+  },
+  "privacySummary": {
+    "text": "隐私与安全摘要。唤醒词在本机识别。首次连接后，在线服务默认开启。关键画面、指令语音和相关文字会按需加密发送至在线服务。你可以在设置中调整偏好，也可以删除本机记录。识别可能出错或延迟，请继续使用日常出行辅助工具。",
+    "recording": "5d80d5c5458c5604ee024b3e4b4d50e7b60eaaa83e33375a70f38bc16d1f92fc"
   }
 }

@@ -29,6 +29,18 @@ private enum VisionServiceError: LocalizedError {
 }
 
 enum BackendAccess {
+    static var isConfigured: Bool {
+        guard let address = UserDefaults.standard.string(forKey: "backendURL") else { return false }
+        return validBaseURL(address) && hasToken
+    }
+
+    /// Set defaults only for a working connection, never overwrite an opt-out.
+    static func initializeOnlinePreferences(in defaults: UserDefaults = .standard) {
+        for key in ["cloudVision", "cloudSpeech", "cloudChat", "cloudTTS"] where defaults.object(forKey: key) == nil {
+            defaults.set(true, forKey: key)
+        }
+    }
+
     static let expiredSignal = "行人信号可能已经变化，当前灯色和读数需要重新确认。"
     private static let account: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -137,19 +149,16 @@ enum BackendAccess {
         try await send(request(path, method: method, body: body))
     }
 
-    static func checkVision() async throws {
-        try await verify(request("status", method: "GET"))
-    }
-
-    private static func verify(_ request: URLRequest) async throws {
+    private static func verify(_ request: URLRequest, using verificationSession: URLSession) async throws {
         struct Status: Decodable { let vision_configured: Bool }
-        let data = try await send(request)
+        let (data, response) = try await verificationSession.data(for: request)
+        try validate(response)
         guard let status = try? JSONDecoder().decode(Status.self, from: data), status.vision_configured else {
             throw VisionServiceError.message("空间服务暂时不可用。")
         }
     }
 
-    @MainActor static func connect(using data: Data) async throws {
+    @MainActor static func connect(using data: Data, verificationSession: URLSession = session) async throws {
         struct Connection: Decodable { let url: String; let token: String }
         guard data.count <= 32_768, let connection = try? JSONDecoder().decode(Connection.self, from: data),
               validBaseURL(connection.url), let base = URL(string: connection.url), base.scheme?.lowercased() == "https",
@@ -157,16 +166,13 @@ enum BackendAccess {
               connection.token.utf8.allSatisfy({ (33...126).contains($0) }) else {
             throw VisionServiceError.message("请选取有效的 TOVA 连接文件。")
         }
-        try await verify(request("status", method: "GET", base: base, token: connection.token))
+        try await verify(request("status", method: "GET", base: base, token: connection.token),
+                         using: verificationSession)
         try Task.checkCancellation()
         guard save(connection.token) else { throw VisionServiceError.message("请解锁手机后再连接。") }
         let defaults = UserDefaults.standard
-        if defaults.string(forKey: "backendURL") != connection.url {
-            defaults.set(false, forKey: "cloudVision")
-            defaults.set(false, forKey: "cloudSpeech")
-            defaults.set(false, forKey: "cloudChat")
-        }
         defaults.set(connection.url, forKey: "backendURL")
+        initializeOnlinePreferences(in: defaults)
     }
 }
 

@@ -80,6 +80,16 @@ final class Voice: ObservableObject {
     @Published private(set) var oneShot = false
     @Published private(set) var standbyEnabled = false
     @Published private(set) var status = "已关闭"
+    // The standby switch can already be on while permissions or the microphone
+    // are still pending. Only offer a voice-only UI once input is actually live.
+    var readyForTouchGuard: Bool {
+        guard standbyEnabled, enabled, authorized, !interrupted, !oneShot else { return false }
+        #if TOVA_VOICE_TEST
+        return simulatedInput != nil
+        #else
+        return tapped && audio.isRunning && localRequest != nil && recognizer?.isAvailable == true
+        #endif
+    }
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "zh-CN"))
     private let guide = GuideAudio()
     #if TOVA_VOICE_TEST
@@ -613,14 +623,18 @@ final class Voice: ObservableObject {
             if cueTexts.contains(rest) || ["哎", "诶", "欸"].contains(rest) { return "" }
             if let cue = cueTexts.first(where: { $0 != "我在" && rest.hasPrefix($0) }) {
                 let afterCue = String(rest.dropFirst(cue.count))
-                if case .cloudVision? = Command(afterCue) ?? Command("托瓦" + afterCue) { return "" }
+                let action = Command(afterCue) ?? Command("托瓦" + afterCue)
+                if case .cloudVision? = action { return "" }
+                if action == .unlockTouch && !Command.allowsTouchUnlock(in: text) { return "" }
                 return afterCue
             }
             if rest.hasPrefix("我在") {
                 let suffix = String(rest.dropFirst(2))
                 // A clipped cue can be just “我在”. Only strip it before a
                 // recognized instruction. Keep “我在哪里” and “我在家” intact.
-                if case .cloudVision? = Command(suffix) ?? Command("托瓦" + suffix) { return "" }
+                let action = Command(suffix) ?? Command("托瓦" + suffix)
+                if case .cloudVision? = action { return "" }
+                if action == .privacySummary { return suffix }
                 if Command.followUp(suffix) != nil { return suffix }
                 switch Command.conversationalFollowUp(suffix) {
                 case .find, .start, .resume, .pause, .stop, .narration, .help, .level: return suffix
@@ -735,9 +749,12 @@ final class Voice: ObservableObject {
         let item = allowDirect && waitingForItem?() == true && !Command.quickOverview(heard) && !Command.asksDoorDistance(heard) ? Command.itemReply(heard) : nil
         let door = allowDirect && waitingForDoor?() == true ? Command.doorReply(heard) : nil
         let command = addressed ?? door ?? item ?? (allowDirect && !wakeOnly ? Command("托瓦" + heard) : nil) ?? followUp
-        if localWakeWindow, case .cloudVision? = command {
+        switch command {
+        case .cloudVision where localWakeWindow,
+             .unlockTouch where localWakeWindow && addressed == nil:
             if final { finish(nil, status: "未听清，请再试一次") }
             return
+        default: break
         }
         guard wakeOnly || command != nil else {
             if final && heardExplicitWake && !commandWindow && !oneShot {
@@ -1038,6 +1055,8 @@ final class Voice: ObservableObject {
                 if !tapped {
                     let session = AVAudioSession.sharedInstance()
                     try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+                    // iOS otherwise suppresses the three lock pulses while the mic is active.
+                    try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
                     try session.setActive(true)
                 }
                 let input = audio.inputNode

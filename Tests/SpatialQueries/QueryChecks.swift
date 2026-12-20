@@ -1,6 +1,19 @@
 import Foundation
 import CoreVideo
 
+private final class UnavailableService: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        precondition(request.url?.path == "/api/v1/status" && request.httpMethod == "GET" && request.httpBody == nil)
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"vision_configured":false}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
 @MainActor
 private final class TestService {
     let sessionID = UUID()
@@ -94,7 +107,37 @@ private final class Run {
 
 @main struct QueryChecks {
     @MainActor static func main() async {
+        let suite = "TOVA.preferences.\(UUID().uuidString)"
+        let preferences = UserDefaults(suiteName: suite)!
+        defer { preferences.removePersistentDomain(forName: suite) }
+        let services = ["cloudVision", "cloudSpeech", "cloudChat", "cloudTTS"]
+        BackendAccess.initializeOnlinePreferences(in: preferences)
+        precondition(services.allSatisfy { preferences.bool(forKey: $0) })
+        for key in services {
+            preferences.set(false, forKey: key)
+            BackendAccess.initializeOnlinePreferences(in: preferences)
+            precondition(!preferences.bool(forKey: key))
+        }
+        preferences.removeObject(forKey: "cloudSpeech")
+        BackendAccess.initializeOnlinePreferences(in: preferences)
+        precondition(services.filter { preferences.bool(forKey: $0) } == ["cloudSpeech"])
+        print("Online defaults passed: first connection, individual opt-outs and upgrade.")
         let defaults = UserDefaults.standard
+        let keys = services + ["backendURL"]
+        let before = keys.map { defaults.string(forKey: $0) }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [UnavailableService.self]
+        let probe = URLSession(configuration: configuration)
+        let candidate = Data(#"{"url":"https://example.invalid","token":"test-only"}"#.utf8)
+        do {
+            try await BackendAccess.connect(using: candidate, verificationSession: probe)
+            preconditionFailure("An unavailable service replaced the current connection.")
+        } catch {
+            precondition(error.localizedDescription == "空间服务暂时不可用。")
+        }
+        probe.invalidateAndCancel()
+        precondition(before == keys.map { defaults.string(forKey: $0) })
+        print("Rejected service preserved connection and preferences.")
         let old = defaults.object(forKey: "cloudVision")
         defaults.set(true, forKey: "cloudVision")
         defer { defaults.set(old, forKey: "cloudVision") }

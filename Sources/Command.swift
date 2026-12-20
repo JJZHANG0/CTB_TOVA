@@ -1,7 +1,7 @@
 import Foundation
 
 enum Command: Equatable {
-    case start, pause, resume, stop, exit, help, cloudVision(Bool), narration(Bool), level(String), ask(String), find(String)
+    case start, pause, resume, stop, exit, help, privacySummary, depth(Bool), readDepth, unlockTouch, cloudVision(Bool), narration(Bool), level(String), ask(String), find(String)
 
     // The phone can transcribe “嘿，偷王” as “嘿头王”. Share both
     // spellings across the local phrase model, recognition hints and routing.
@@ -16,13 +16,16 @@ enum Command: Equatable {
 
     static let recognitionHints = wangAddresses + ["TOVA", "Towa", "托瓦", "头瓦", "偷娃", "偷瓦", "嘿，偷娃", "托哇", "头哇", "嘿，托瓦", "嘿，头瓦", "嘿，头发", "Hey TOVA", "Hey Towa", "托瓦，开启空间感知", "Towa 我前面有什么", "我的前面有什么", "我想找一下我的钥匙",
                                    "恢复感知", "开启感知", "开启空间理解", "恢复空间感知", "前面有什么", "给我播放周围环境",
+                                   "托瓦，解锁", "托瓦，解除防误触", "托瓦，解锁屏幕", "关闭防误触", "解除锁定",
+                                   "托瓦，隐私政策", "朗读隐私摘要", "隐私协议", "安全与隐私",
                                    "帮我看看前面", "查看前面的东西", "从这里到那个门口要走多少步", "到门口还有几步", "门口离我有多远",
                                    "嘿，头发，暂停感知", "托瓦，帮我找手机", "你给我开启空间感知吧", "我该往左走还是往右走", "卫生间在哪里", "我想去吸烟区", "盲道", "斑马线", "路沿"]
 
     private var isDeviceControl: Bool {
         switch self {
         case .start, .pause, .resume, .stop, .level, .exit, .narration: return true
-        case .ask, .find, .cloudVision, .help: return false
+        // Don't recover touch unlocking from a guessed name or a lower-ranked ASR alternative.
+        case .ask, .find, .cloudVision, .help, .privacySummary, .depth, .readDepth, .unlockTouch: return false
         }
     }
     private static let noisyAddress = "嘿哈哈"
@@ -53,6 +56,24 @@ enum Command: Equatable {
         var target = phrase.dropFirst(verb.count)
         if let modifier = ["一下", "下"].first(where: target.hasPrefix) { target = target.dropFirst(modifier.count) }
         return sceneRequestTargets.contains(String(target))
+    }
+
+    // Only a complete title or playback request selects the local recording.
+    // Keep questions about a policy and searches for documents intact.
+    private static func requestsPrivacySummary(_ words: String) -> Bool {
+        guard words.contains("隐私") else { return false }
+        var phrase = withoutFinalParticle(words)
+        if let prefix = sceneRequestPrefixes.first(where: phrase.hasPrefix) { phrase = phrase.dropFirst(prefix.count) }
+        let verbs = ["朗读", "阅读", "读一读", "读读", "读", "念一念", "念念", "念", "播放", "播报", "介绍",
+                     "我想听一听", "我想听听", "我想听", "听一听", "听听", "听"]
+        if let verb = verbs.first(where: phrase.hasPrefix) {
+            phrase = phrase.dropFirst(verb.count)
+            if let modifier = ["一下", "下"].first(where: phrase.hasPrefix) { phrase = phrase.dropFirst(modifier.count) }
+        }
+        switch phrase {
+        case "隐私政策", "隐私协议", "隐私说明", "隐私摘要", "隐私政策摘要", "安全与隐私", "安全和隐私", "隐私与安全": return true
+        default: return false
+        }
     }
 
     private static func closedPhrase(_ transcript: String) -> String {
@@ -207,7 +228,8 @@ enum Command: Equatable {
         guard !phrase.isEmpty, phrase.count <= 60, !quotedOrIndirectSpeech(text), !quotedOrNegated(phrase),
               !["云端", "在线", "权限", "授权", "录音", "摄像头权限", "上传", "开启", "关闭", "暂停", "恢复", "不想", "不用", "不要", "取消", "讲个", "哪里", "怎么", "为什么"].contains(where: phrase.contains) else { return nil }
         if let request = itemRequest(phrase) { return request }
-        if Command("托瓦，" + phrase)?.isDeviceControl != true, looksLikeItemName(phrase) {
+        let addressed = Command("托瓦，" + phrase)
+        if addressed != .unlockTouch, addressed != .privacySummary, addressed?.isDeviceControl != true, looksLikeItemName(phrase) {
             let lead = ["就是", "是"].first(where: phrase.hasPrefix) ?? ""
             return targetItem(String(phrase.dropFirst(lead.count)))
         }
@@ -241,7 +263,7 @@ enum Command: Equatable {
               let parsed = Command("托瓦，" + original) else { return nil }
 
         switch parsed {
-        case .cloudVision: return nil
+        case .cloudVision, .unlockTouch, .privacySummary: return nil
         case .find(let item):
             // “找到手机的人回来了” describes somebody else. The short form “找…”
             // only gets an implicit search when its object is a simple noun phrase.
@@ -266,6 +288,12 @@ enum Command: Equatable {
         let words = normalize(text)
         return ["他说", "她说", "他们说", "她们说", "刚才说要", "他刚才说", "她刚才说", "听说", "转述", "引用", "举个例子", "说了一句", "他问", "她问", "别人问", "有人问", "问我说", "朋友说", "朋友问", "妈妈说", "老师说", "你们", "你俩"].contains(where: words.contains)
             || ["妈妈", "爸爸", "老公", "老婆", "老师", "小王", "小李", "大家"].contains(where: words.hasPrefix)
+    }
+
+    // Check the original spelling before ASR cue cleanup strips punctuation.
+    static func allowsTouchUnlock(in text: String) -> Bool {
+        !quotedOrIndirectSpeech(text) && !text.contains(where: { "‘’'《》〈〉＂＇".contains($0) })
+            && !quotedOrNegated(normalize(text))
     }
 
     private static func isDirectQuestionOrRequest(_ words: String) -> Bool {
@@ -331,7 +359,7 @@ enum Command: Equatable {
         case .start, .pause, .resume, .stop, .help: return 0.40
         case .ask(let question) where Self.followUp(question) != nil: return 0.43
         case .ask(let question) where ["吗", "呢", "么", "？", "?"].contains(where: question.hasSuffix): return 0.54
-        case .cloudVision, .exit: return 0.95
+        case .cloudVision, .exit, .unlockTouch: return 0.95
         default: return 0.78
         }
     }
@@ -394,6 +422,12 @@ enum Command: Equatable {
             let reported = ["他说", "她说", "刚才说", "不要喊", "别喊", "不要叫", "别叫", "不要说", "别说", "比如", "举个例子", "引用"]
             if reported.contains(where: preceding.hasSuffix),
                wakeWords.contains(where: normalize(String(transcript[range.lowerBound...])).hasPrefix) { continue }
+            // Don't turn “不要 … 解锁” into a standalone instruction after a pause.
+            let last = String(transcript[range.lowerBound...])
+            if (last.contains("解锁") || last.contains("解除") || last.contains("防误触")),
+               (Command(last) ?? Command("托瓦" + last)) == .unlockTouch,
+               !allowsTouchUnlock(in: transcript) || quotedOrNegated(preceding)
+                || ["别", "不", "不要", "不用", "不必", "请勿", "比如", "可以说", "说出"].contains(where: preceding.hasSuffix) { continue }
             start = range.lowerBound
         }
         return String(transcript[start...])
@@ -558,6 +592,7 @@ enum Command: Equatable {
                 }
             }
             guard !texts.contains(where: { $0.contains(cue) }) else { continue }
+            if Command(candidate) == .unlockTouch, !prefix.isEmpty || !allowsTouchUnlock(in: original) { continue }
             if prefix.isEmpty { return candidate }
             guard !quotedOrNegated(prefix), !quotedOrIndirectSpeech(String(original[..<index])) else { continue }
             if case .cloudVision? = Command(candidate) { continue }
@@ -583,6 +618,8 @@ enum Command: Equatable {
                 let remainder = tail(original, afterNormalizedPrefix: prefix.count)
                 if case .cloudVision? = Command(remainder) { return nil }
                 if case .cloudVision? = Command("托瓦" + remainder) { return nil }
+                if (Command(remainder) ?? Command("托瓦" + remainder)) == .unlockTouch,
+                   !allowsTouchUnlock(in: original) { return nil }
                 return remainder
             }
         }
@@ -699,6 +736,11 @@ enum Command: Equatable {
         if let initial = original.trimmingCharacters(in: addressBoundary).first, "“「『\"".contains(initial) { return nil }
         let fullPhrase = String(words.dropFirst(wake.count))
         guard !fullPhrase.isEmpty, fullPhrase.count <= 200 else { return nil }
+        if Self.requestsPrivacySummary(fullPhrase) {
+            guard !Self.quotedOrIndirectSpeech(transcription) else { return nil }
+            self = .privacySummary
+            return
+        }
         if let command = Self.launchRequest(fullPhrase) { self = command; return }
         if let question = Self.directionQuestion(fullPhrase) { self = .ask(question); return }
         if let question = Self.forwardQuestion(fullPhrase) { self = .ask(question); return }
@@ -726,6 +768,13 @@ enum Command: Equatable {
         switch phrase {
         case "开启感知", "打开感知", "启动感知", "开始空间理解", "开启空间理解", "打开空间理解", "启动空间理解",
              "执行空间描述", "请你执行空间描述", "开启空间描述", "开始空间描述", "开启开始空间描述", "开始开启空间描述", "打开空间描述", "开启空间感知", "开始空间感知", "打开空间感知", "启动空间感知", "打开摄像头", "开启摄像头", "开始感知": self = .start
+        case "打开深度相机", "开启深度相机", "打开深度摄像头", "查看深度图": self = .depth(true)
+        case "关闭深度相机", "关闭深度摄像头", "关闭深度图": self = .depth(false)
+        case "读出中心距离", "读取中心距离", "中心距离是多少", "镜头中心测距": self = .readDepth
+        case "解除防误触", "关闭防误触", "退出防误触", "解除防误触模式", "关闭防误触模式", "退出防误触模式",
+             "解锁", "解锁屏幕", "屏幕解锁", "解除锁定", "解除屏幕锁定":
+            guard Self.allowsTouchUnlock(in: transcription) else { return nil }
+            self = .unlockTouch
         case "暂停空间理解", "暂停感知", "暂停空间感知", "暂停空间描述", "暂停摄像头": self = .pause
         case "继续空间理解", "恢复空间理解", "恢复一下空间感知", "恢复一下感知", "恢复感知", "恢复空间感知", "恢复空间描述", "继续空间感知", "继续感知": self = .resume
         case "关闭空间理解", "结束感知", "停止空间理解", "关闭空间描述", "停止感知", "关闭感知", "关闭空间感知", "停止空间感知", "结束空间感知", "关闭摄像头": self = .stop

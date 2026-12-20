@@ -59,6 +59,17 @@ final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if playingAttention { stop() }
     }
 
+    func playPrivacySummary() {
+        let text = SpeechPrompt.privacySummary
+        guard Self.isEnabled, PromptCatalog.volume > 0, !playingUrgent,
+              PromptCatalog.recording(for: text) != nil else { return }
+        stopNonUrgent()
+        priority = .requested
+        spokenText = text
+        speaking = true
+        if !playLocally(text) { finish() }
+    }
+
     func offer(_ text: String, priority next: Priority, offlineText: String? = nil, expires: Date? = nil) {
         guard Self.isEnabled, PromptCatalog.volume > 0, next != .background,
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -80,7 +91,8 @@ final class SpeechOutput: NSObject, ObservableObject, AVAudioPlayerDelegate {
         spokenText = text
         speaking = true
         if (offlineText == nil || offlineText == text || PromptCatalog.recording(for: text) != nil), playLocally(text) { return }
-        guard UserDefaults.standard.bool(forKey: "cloudTTS") else {
+        // A missing recording must never send a personalized door answer to online TTS.
+        guard !text.contains("按你设置的每步"), UserDefaults.standard.bool(forKey: "cloudTTS") else {
             useOfflineAlternative(offlineText, unavailableID: "voiceDisabled")
             return
         }

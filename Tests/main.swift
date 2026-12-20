@@ -514,3 +514,63 @@ for words in ["托啊在详细说一下", "托瓦再详细说说", "Towa，在�
 precondition(Command.followUp("在详细说一下") == .ask("再详细说一下"))
 precondition(Command.asksDoorDistance("要走几步才能到那个门口"))
 precondition(!Command.asksDoorDistance("要走几步才能到那个门口附近的路口"))
+
+precondition(Command("托瓦，打开深度相机") == .depth(true))
+precondition(Command("偷王，读出中心距离") == .readDepth)
+precondition(Command("TOVA，请关闭深度相机") == .depth(false))
+precondition(Command("托瓦，关闭摄像头") == .stop)
+precondition(Command("托瓦，不要打开深度相机") != .depth(true))
+precondition(Command("托瓦，打开深度相机是什么意思") != .depth(true))
+print("Explicit depth controls and existing camera command passed")
+
+for phrase in ["解除防误触", "关闭防误触", "解除锁定", "解锁", "解锁屏幕", "请帮我解除防误触模式", "退出防误触", "请解锁一下吧"] {
+    for name in ["托瓦", "偷王", "TOVA", "嘿，头瓦"] {
+        precondition(Command(name + "，" + phrase) == .unlockTouch)
+    }
+    precondition(Command(phrase) == nil)
+    precondition(Command.launchRequest(phrase) == nil)
+    precondition(Command.followUp(phrase) == nil)
+    precondition(Command.conversationalFollowUp(phrase, chatting: true) == nil)
+    precondition(Command.itemReply(phrase) == nil)
+}
+for phrase in ["托瓦不要解锁", "托瓦，别解除防误触", "托瓦解锁是什么意思", "托瓦，解锁后怎么办", "有人说托瓦，解锁",
+               "托瓦帮我‘解锁’", "托瓦，帮我「关闭防误触」", "托瓦，我说的是解锁", "托瓦，你能解释一下防误触吗",
+               "托瓦解锁车门", "托瓦开启防误触", "托瓦锁定屏幕", "头发解锁", "嘿哈哈解锁", "抽啊解锁"] {
+    precondition(Command(phrase) != .unlockTouch)
+}
+let lockPrompt = ["防误触已开启。需要时，可以说托瓦，解除防误触。"]
+precondition(Command.preferredTranscript(["偷王解除防误触"], playback: lockPrompt) == nil)
+precondition(Command.preferredTranscript(["防误触已开启", "嘿，托瓦，解锁"], playback: lockPrompt) == nil)
+precondition(Command.preferredTranscript(["嘿头法不要解锁", "嘿头瓦解锁"], playback: []).flatMap(Command.init) != .unlockTouch)
+precondition(Command.preferredTranscript(["我在请说，‘解锁’"], playback: ["我在请说"]) == nil)
+precondition(Command.revisedAddress("头啊解锁") == nil)
+for (lead, tail) in [("不要", "解除防误触"), ("他说", "托瓦解锁"), ("比如", "解锁屏幕"), ("请勿", "解锁")] {
+    let text = lead + tail
+    let latest = Command.latestUtterance(text, segments: [
+        (0, 0.2, NSRange(location: 0, length: lead.utf16.count)),
+        (1.5, 0.3, NSRange(location: lead.utf16.count, length: tail.utf16.count))
+    ])
+    precondition(latest == text)
+}
+precondition(Command.unlockTouch.recognitionDelay >= 0.95)
+print("Touch guard checks passed: deliberate names, natural commands, negation, quotations, ordinary follow-ups, playback and recognition alternatives.")
+
+for phrase in ["隐私政策", "读一下隐私政策", "朗读隐私摘要", "隐私协议", "安全与隐私", "听听隐私政策",
+               "我想听一听隐私政策摘要", "请帮我念一下隐私协议吧", "给我播放隐私说明", "麻烦你读一读安全和隐私"] {
+    for name in ["托瓦", "偷王", "TOVA", "嘿，头瓦"] {
+        precondition(Command(name + "，" + phrase) == .privacySummary, phrase)
+    }
+    precondition(Command(phrase) == nil && Command.launchRequest(phrase) == nil)
+    precondition(Command.followUp(phrase) == nil && Command.conversationalFollowUp(phrase, chatting: true) == nil)
+    precondition(Command.itemReply(phrase) == nil, phrase)
+}
+for phrase in ["托瓦，不要朗读隐私政策", "托瓦，别念隐私摘要", "她说托瓦，隐私政策", "托瓦，“隐私政策”",
+               "托瓦，隐私政策是什么意思", "托瓦，听听隐私政策的录音文件", "嘿哈哈隐私政策"] {
+    precondition(Command(phrase) != .privacySummary, phrase)
+}
+precondition(Command("托瓦，隐私政策里写了什么") == .ask("隐私政策里写了什么"))
+precondition(Command("托瓦，请帮我找隐私政策文件") == .find("隐私政策文件"))
+precondition(Command("托瓦，关闭在线空间理解") == .cloudVision(false))
+precondition(Command("托瓦，帮助") == .help)
+precondition(Command.preferredTranscript(["托瓦隐私政策"], playback: ["可以说托瓦，隐私政策。"]) == nil)
+print("Local privacy summary checks passed for addressed playback, ordinary questions, negation and echo.")

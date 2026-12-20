@@ -24,6 +24,7 @@ xcrun --sdk iphonesimulator swiftc -D TOVA_VOICE_TEST \
   -target "$arch-apple-ios17.0-simulator" -sdk "$sdk" \
   Sources/Voice.swift Sources/SpeechConditioner.swift Sources/WakeLanguageModel.swift Sources/Command.swift Sources/GuideAudio.swift \
   Sources/SpeechOutput.swift Sources/CloudVoice.swift Sources/CloudListening.swift \
+  Sources/GuardHaptics.swift Sources/TouchGuard.swift Sources/VisualStyle.swift \
   Sources/SpatialBackend.swift Sources/FrameFingerprint.swift Tests/VoicePlayback/main.swift \
   -o "$app/WakeTest"
 xcrun simctl spawn "$device" "$app/WakeTest"
